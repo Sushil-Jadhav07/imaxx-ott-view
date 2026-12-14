@@ -1,0 +1,79 @@
+"use client";
+import { useQuery } from "@tanstack/react-query";
+import { Mic, Search, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
+import { api } from "@/lib/client";
+
+type Rec = { start(): void; stop(): void; onresult: ((e: any) => void) | null; onend: (() => void) | null; onerror: ((e: any) => void) | null; lang: string; interimResults: boolean };
+
+export function SearchBox({ className = "", autoFocus, onDone, initial = "" }: { className?: string; autoFocus?: boolean; onDone?: () => void; initial?: string }) {
+  const router = useRouter();
+  const [q, setQ] = useState(initial);
+  const [dq, setDq] = useState(initial);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [listening, setListening] = useState(false);
+  const [voiceOk, setVoiceOk] = useState(false);
+  const [voiceMsg, setVoiceMsg] = useState("");
+  const id = useId();
+  const recRef = useRef<Rec | null>(null);
+  const wrap = useRef<HTMLFormElement>(null);
+
+  useEffect(() => { setVoiceOk(!!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)); }, []);
+  useEffect(() => { const t = setTimeout(() => setDq(q), 180); return () => clearTimeout(t); }, [q]);
+  useEffect(() => { const h = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); }; document.addEventListener("mousedown", h); return () => document.removeEventListener("mousedown", h); }, []);
+
+  const sug = useQuery({ queryKey: ["suggest", dq], queryFn: () => api.suggest(dq), enabled: open, staleTime: 30_000 });
+  const options: { label: string; sub?: string; href: string }[] = [
+    ...(sug.data?.titles.map((t) => ({ label: t.name, sub: t.year ? String(t.year) : "Title", href: `/title/${t.id}` })) ?? []),
+    ...(sug.data?.people.map((p) => ({ label: p.name, sub: p.role, href: `/search?q=${encodeURIComponent(p.name)}` })) ?? []),
+    ...(sug.data?.genres.map((g) => ({ label: g, sub: "Genre or language", href: `/search?q=${encodeURIComponent(g)}` })) ?? []),
+  ];
+  const go = (href: string) => { setOpen(false); onDone?.(); router.push(href); };
+  const submit = (e: React.FormEvent) => { e.preventDefault(); if (active >= 0 && options[active]) return go(options[active].href); if (q.trim()) go(`/search?q=${encodeURIComponent(q.trim())}`); };
+
+  const voice = () => {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) return;
+    if (listening) { recRef.current?.stop(); return; }
+    const r: Rec = new SR(); r.lang = "en-IN"; r.interimResults = false; setVoiceMsg("");
+    r.onresult = (e) => { const t = e.results[0][0].transcript as string; setQ(t); go(`/search?q=${encodeURIComponent(t)}`); };
+    r.onerror = (e) => { setVoiceMsg(e.error === "not-allowed" ? "Microphone blocked. Type your search instead." : "Voice search did not work. Type your search instead."); setListening(false); };
+    r.onend = () => setListening(false);
+    recRef.current = r; setListening(true); r.start();
+  };
+
+  return (
+    <form ref={wrap} role="search" onSubmit={submit} className={`relative ${className}`}>
+      <div className="flex h-10 items-center gap-2 rounded-full border border-line bg-surface-2/80 px-3 focus-within:border-amber">
+        <Search className="size-4 shrink-0 text-muted" aria-hidden />
+        <input
+          role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={active >= 0 ? `${id}-o${active}` : undefined}
+          aria-label="Search titles, actors, genres, languages" autoFocus={autoFocus} value={q} placeholder="Search titles, actors, genres"
+          onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(-1); }} onFocus={() => setOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((a) => Math.min(options.length - 1, a + 1)); }
+            if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(-1, a - 1)); }
+            if (e.key === "Escape") setOpen(false);
+          }}
+          className="min-w-0 flex-1 bg-transparent text-sm placeholder:text-dim focus:outline-none" />
+        {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); setActive(-1); }} className="text-muted hover:text-text"><X className="size-4" /></button>}
+        {voiceOk && <button type="button" onClick={voice} aria-label={listening ? "Stop voice search" : "Search by voice"} aria-pressed={listening} className={`rounded-full p-1 ${listening ? "bg-amber text-black" : "text-muted hover:text-text"}`}><Mic className="size-4" /></button>}
+      </div>
+      {voiceMsg && <p role="status" className="absolute left-3 top-12 text-xs text-warn">{voiceMsg}</p>}
+      {open && options.length > 0 && (
+        <ul id={`${id}-list`} role="listbox" className="absolute inset-x-0 top-12 z-50 overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-pop">
+          {!dq.trim() && <li className="px-3 py-1.5 text-xs text-dim" role="presentation">Popular right now</li>}
+          {options.map((o, i) => (
+            <li key={o.href + o.label} id={`${id}-o${i}`} role="option" aria-selected={i === active}>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(o.href)} className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm ${i === active ? "bg-white/10" : "hover:bg-white/6"}`}>
+                <span className="truncate">{o.label}</span><span className="shrink-0 text-xs text-dim">{o.sub}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </form>
+  );
+}

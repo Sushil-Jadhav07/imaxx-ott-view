@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "../ui/styles.css";
+
+@layer base {
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+}
+.hero-title { font-family: var(--font-display); letter-spacing: 0.015em; line-height: 0.9; text-shadow: 0 4px 40px rgb(0 0 0 / 0.55); }
+.rail-fade { mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 40px), transparent 100%); }

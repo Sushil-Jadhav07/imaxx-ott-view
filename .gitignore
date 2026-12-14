@@ -1,0 +1,27 @@
+# dependencies
+node_modules
+
+# Next.js build output
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+
+# local demo store (created on first run; safe to delete, `npm run reset` recreates it)
+.demo
+
+# environment files with real values
+.env
+.env.local
+.env.*.local
+
+# logs and test output
+*.log
+.demo-*.log
+.playwright-cli
+test-results
+playwright-report
+
+# OS / editor
+.DS_Store
+Thumbs.db
