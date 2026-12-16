@@ -1,3 +1,4 @@
+import { db } from "./store";
 /** Optional PDF add-ons (section 13). All OFF by default. Enable with IMAXX_OPTIONAL_FEATURES=gift,watchParty */
 export const OPTIONAL_FEATURES = [
   { id: "adTier", label: "Ad-supported free plan", dependsOn: "Ad server / SSAI provider, consent banner, ad-break cue points in the player" },
@@ -14,13 +15,18 @@ export function enabledFeatures(): Record<FeatureId, boolean> {
   return Object.fromEntries(OPTIONAL_FEATURES.map((f) => [f.id, on.has(f.id)])) as Record<FeatureId, boolean>;
 }
 
+function hasTmdbTitles(): boolean {
+  try { return !!db().prepare("SELECT 1 FROM docs WHERE coll = 'titles' AND json LIKE '%\"externalSource\":\"tmdb\"%' LIMIT 1").get(); } catch { return false; }
+}
+
 export function publicConfig() {
   return {
     optional: enabledFeatures(),
     optionalMeta: OPTIONAL_FEATURES,
     // A wa.me link is offered only when a real number is configured. Otherwise the button explains why it is unavailable.
     whatsappSupportNumber: (process.env.IMAXX_SUPPORT_WHATSAPP ?? "").replace(/\D/g, "") || undefined,
-    tmdbEnabled: !!process.env.TMDB_READ_ACCESS_TOKEN,
+    // TMDB attribution is required whenever TMDB data is shown, so it also appears when titles were imported and no token is set now.
+    tmdbEnabled: !!process.env.TMDB_READ_ACCESS_TOKEN || hasTmdbTitles(),
     demo: { otpTtlSec: Number(process.env.IMAXX_OTP_TTL_SEC ?? 300), tvCodeTtlSec: Number(process.env.IMAXX_TV_CODE_TTL_SEC ?? 120) },
   };
 }

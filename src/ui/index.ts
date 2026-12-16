@@ -1,6 +1,7 @@
 export * from "./cn";
 export * from "./button";
 export * from "./field";
+export * from "./select";
 export * from "./feedback";
 export * from "./badge";
 export * from "./dialog";

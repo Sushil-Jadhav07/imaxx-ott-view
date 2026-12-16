@@ -26,8 +26,8 @@ export function BillingPage() {
             <p className="text-2xl font-semibold">{b.plan.name} {b.plan.period} <Badge tone={s.status === "active" ? "ok" : s.status === "past_due" ? "bad" : "info"}>{s.status.replace("_", " ")}</Badge></p>
             <p className="mt-1 text-sm text-muted" data-testid="renewal-date">{s.status === "cancelled" ? "Ends" : s.status === "trialing" ? "Trial ends" : "Next renewal"} {fmtDate(s.renewsAt)}{s.pendingPlanId ? ` · changes to ${s.pendingPlanId}` : ""}</p>
             {s.lastFailure && <Notice tone="bad" className="mt-3" title="Last renewal failed">{s.lastFailure.reason}. Retry from AutoPay below.</Notice>}
-            <div className="mt-4 flex gap-2"><Link href="/plans" className={buttonClass("secondary", "sm")}>Upgrade or downgrade</Link></div>
-          </> : <><p className="text-muted">You do not have a plan.</p><Link href="/plans" className={buttonClass("primary", "sm", "mt-3")}>See plans</Link></>}
+            <div className="mt-4 flex gap-2"><Link href="/account/plans" className={buttonClass("secondary", "sm")}>Upgrade or downgrade</Link></div>
+          </> : <><p className="text-muted">You do not have a plan.</p><Link href="/account/plans" className={buttonClass("primary", "sm", "mt-3")}>See plans</Link></>}
         </Card>
         <Card title="AutoPay mandate (demo)">
           <p className="text-sm">Status: <Badge tone={m?.status === "active" ? "ok" : m?.status === "paused" ? "warn" : "neutral"}>{m?.status ?? "none"}</Badge> <span className="text-muted">{m?.method}</span></p>

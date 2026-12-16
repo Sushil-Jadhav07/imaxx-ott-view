@@ -1,28 +1,49 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Laptop, Smartphone, Tv } from "lucide-react";
+import { ChevronRight, Laptop, Smartphone, Tv } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge, Button, buttonClass, ConfirmDialog, Dialog, EmptyState, ErrorState, Field, Input, Notice, Select, Skeleton, Switch, useToast } from "@/ui";
+import { LANGUAGES } from "@/contracts";
 import { api, errMsg, fmtDate, fmtDateTime, money, useMe } from "@/lib/client";
 import { ProfilesManager } from "../Profiles";
 import { Card, PageHead } from "./AccountShell";
+
+function OverviewCard({ title, art, pos = "object-right", cta, href, children }: { title: string; art: string; pos?: string; cta: string; href: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={title} className="relative isolate flex min-h-[250px] flex-col overflow-hidden rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <img src={art} alt="" loading="lazy" className={`absolute inset-0 -z-10 size-full object-cover ${pos}`} />
+      <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-bg via-bg/80 via-45% to-bg/20" />
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <div className="mt-2 max-w-[22rem] flex-1">{children}</div>
+      <Link href={href} className={buttonClass("primary", "md", "mt-4 w-fit")}>{cta}<ChevronRight className="size-4" aria-hidden /></Link>
+    </section>
+  );
+}
 
 export function Overview() {
   const { me, profile } = useMe();
   const billing = useQuery({ queryKey: ["billing"], queryFn: api.getBilling });
   const devices = useQuery({ queryKey: ["devices"], queryFn: api.getDevices });
   if (!me) return <Skeleton className="h-64" />;
-  const b = billing.data;
+  const b = billing.data; const d = devices.data;
   return (
     <>
-      <PageHead title={`Hello, ${me.user.name.split(" ")[0]}`} sub={`Signed in as ${me.user.email}. Active profile: ${profile?.name ?? "none"}.`} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card title="Plan">{b?.plan ? <><p className="text-xl font-semibold">{b.plan.name} {b.plan.period}</p><p className="text-sm text-muted">{b.subscription?.status === "trialing" ? "Free trial until" : "Renews"} {fmtDate(b.subscription?.renewsAt)} · AutoPay {b.subscription?.mandate.status}</p><Link href="/account/billing" className="mt-3 inline-block text-sm text-amber hover:underline">Manage billing</Link></> : <><p className="text-muted">No active plan.</p><Link href="/plans" className={buttonClass("primary", "sm", "mt-3")}>See plans</Link></>}</Card>
-        <Card title="Coins"><p className="font-display text-5xl text-amber">{b?.coinBalance ?? "…"}</p><Link href="/account/rewards" className="text-sm text-amber hover:underline">Open rewards wallet</Link></Card>
-        <Card title="Devices and screens"><p className="text-sm text-muted">{devices.data ? `${devices.data.devices.length} of ${devices.data.limits.devices} devices registered · ${devices.data.screensInUse} of ${devices.data.limits.screens} screens streaming` : "…"}</p><Link href="/account/devices" className="mt-2 inline-block text-sm text-amber hover:underline">Manage devices</Link></Card>
-        <Card title="Family"><p className="text-sm text-muted">{me.profiles.length} profile{me.profiles.length > 1 ? "s" : ""}. Each has its own list, history and recommendations.</p><Link href="/account/parental" className="mt-2 inline-block text-sm text-amber hover:underline">Parental controls</Link></Card>
+      <div className="mb-6"><h1 className="font-display text-5xl tracking-wide sm:text-6xl">Hello, {me.user.name.split(" ")[0]}</h1><p className="mt-1 text-[15px] text-text/80">Signed in as {me.user.email}. Active profile: {profile?.name ?? "none"}.</p></div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <OverviewCard title="Plan" art="/imaxx/shortcuts/shortcut-top-10.webp" cta={b?.plan ? "Manage Plan" : "See plans"} href="/account/plans">
+          {b?.plan ? <><p className="font-display text-4xl leading-tight tracking-wide">{b.plan.name} {b.plan.period}</p><p className="mt-1 text-sm text-text/80">{b.subscription?.status === "trialing" ? "Free trial until" : "Renews"} {fmtDate(b.subscription?.renewsAt)} · AutoPay {b.subscription?.mandate.status}</p></> : <p className="text-muted">{billing.isLoading ? "…" : "No active plan."}</p>}
+        </OverviewCard>
+        <OverviewCard title="Coins" art="/imaxx/promos/referral-banner.webp" cta="Open Rewards Wallet" href="/account/rewards">
+          <p className="font-display text-6xl leading-none text-amber">{b?.coinBalance ?? "…"}</p><p className="mt-1 text-sm text-text/80">Earn coins by checking in, watching and inviting friends.</p>
+        </OverviewCard>
+        <OverviewCard title="Devices & Screens" art="/imaxx/shortcuts/shortcut-new-releases.webp" cta="Manage Devices" href="/account/devices">
+          <p className="text-sm text-text/80">{d ? `${d.devices.length} of ${d.limits.devices} devices registered · ${d.screensInUse} of ${d.limits.screens} screens streaming` : "…"}</p>
+        </OverviewCard>
+        <OverviewCard title="Family" art="/imaxx/genres/genre-family.webp" pos="object-[75%_center]" cta="Parental Controls" href="/account/parental">
+          <p className="text-sm text-text/80">{me.profiles.length} profile{me.profiles.length > 1 ? "s" : ""}. Each has its own list, history and recommendations.</p>
+        </OverviewCard>
       </div>
     </>
   );
@@ -43,7 +64,7 @@ export function SettingsPage() {
           <div className="grid gap-4">
             <Field label="Name">{(p) => <Input {...p} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
             <Field label="Email" hint="Sign-in email cannot be changed in the demo">{(p) => <Input {...p} value={me.user.email} disabled />}</Field>
-            <Field label="App language" hint="Used for suggestions. Audio and subtitle languages are chosen in the player.">{(p) => <Select {...p} value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}>{["English", "Hindi", "Tamil", "Telugu", "Bengali", "Marathi"].map((l) => <option key={l}>{l}</option>)}</Select>}</Field>
+            <Field label="App language" hint="Used for suggestions. Audio and subtitle languages are chosen in the player.">{(p) => <Select {...p} value={f.language} onChange={(v) => setF({ ...f, language: v })} options={[...LANGUAGES]} />}</Field>
             <Field label="WhatsApp number" hint="With country code, digits only. Needed for WhatsApp updates.">{(p) => <Input {...p} inputMode="tel" placeholder="919876543210" value={f.whatsappPhone} onChange={(e) => setF({ ...f, whatsappPhone: e.target.value })} />}</Field>
           </div>
         </Card>

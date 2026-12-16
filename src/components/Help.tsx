@@ -4,10 +4,23 @@ import { TicketInput } from "@/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, ChevronDown, LifeBuoy, MessageCircle, Send } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useId, useRef, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { Badge, Button, buttonClass, EmptyState, ErrorState, Field, Input, Notice, Select, Skeleton, Textarea, useToast } from "@/ui";
 import { api, errMsg, fmtDateTime, useMe } from "@/lib/client";
+
+/** Accordion row built from divs: a button toggles a region, so open/close can animate and match the app styling. */
+function FaqItem({ q, a }: { q: string; a: string }) {
+  const [open, setOpen] = useState(false); const id = useId();
+  return (
+    <div className="group">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-3 rounded-xl p-4 text-left font-medium transition-colors hover:text-amber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/30">
+        <span>{q}</span><ChevronDown className={`size-4 shrink-0 text-muted transition-transform duration-150 ${open ? "rotate-180 text-amber" : ""}`} aria-hidden />
+      </button>
+      <div id={id} role="region" hidden={!open} className="px-4 pb-4"><p className="max-w-prose text-sm text-muted">{a}</p></div>
+    </div>
+  );
+}
 
 export function Help() {
   const { signedIn } = useMe();
@@ -27,7 +40,7 @@ export function Help() {
           <div className="mb-3 flex flex-wrap gap-2">{cats.map((c) => <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c} className={`h-9 rounded-full border px-3 text-sm capitalize ${cat === c ? "border-amber bg-amber/15 text-amber" : "border-line text-muted hover:text-white"}`}>{c}</button>)}</div>
           {faq.isLoading ? <Skeleton className="h-64" /> : faq.error ? <ErrorState message={errMsg(faq.error)} onRetry={() => faq.refetch()} /> : (
             <div className="divide-y divide-line rounded-xl border border-line bg-surface">{list.map((f) => (
-              <details key={f.q} className="group p-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium"><span>{f.q}</span><ChevronDown className="size-4 shrink-0 text-muted transition group-open:rotate-180" aria-hidden /></summary><p className="mt-2 max-w-prose text-sm text-muted">{f.a}</p></details>))}</div>)}
+              <FaqItem key={f.q} q={f.q} a={f.a} />))}</div>)}
         </section>
         <aside className="grid content-start gap-4">
           {signedIn ? <Chat /> : <Notice tone="info" title="Sign in for chat and tickets"><Link href="/login?next=/help" className="text-amber underline">Sign in</Link> to talk to the assistant or raise a ticket.</Notice>}
@@ -71,7 +84,7 @@ function Tickets() {
       <div><h2 id="tk-h" className="mb-3 flex items-center gap-2 font-semibold"><LifeBuoy className="size-4 text-amber" aria-hidden />Raise a ticket</h2>
         <form onSubmit={f.handleSubmit((v) => create.mutate(v))} className="grid gap-3 rounded-xl border border-line bg-surface p-4" noValidate>
           <Field label="Subject" error={f.formState.errors.subject?.message}>{(p) => <Input {...p} {...f.register("subject")} />}</Field>
-          <Field label="Topic">{(p) => <Select {...p} {...f.register("category")}><option value="playback">Playback</option><option value="payments">Payments</option><option value="login">Login and devices</option><option value="other">Other</option></Select>}</Field>
+          <Field label="Topic">{(p) => <Controller control={f.control} name="category" render={({ field }) => <Select {...p} value={field.value} onChange={field.onChange} options={[{ value: "playback", label: "Playback" }, { value: "payments", label: "Payments" }, { value: "login", label: "Login and devices" }, { value: "other", label: "Other" }]} />} />}</Field>
           <Field label="What happened?" error={f.formState.errors.body?.message}>{(p) => <Textarea {...p} rows={4} {...f.register("body")} />}</Field>
           <Button type="submit" loading={create.isPending}>Send ticket</Button></form></div>
       <div><h2 className="mb-3 font-semibold">Your tickets</h2>

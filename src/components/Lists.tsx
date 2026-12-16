@@ -1,36 +1,81 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, BookmarkX, History } from "lucide-react";
+import { Bell, BookmarkX, Check, History, Play } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { buttonClass, EmptyState, ErrorState, Skeleton } from "@/ui";
-import { api, errMsg, fmtDate, useMe } from "@/lib/client";
+import type { HistoryRow } from "@/api-client";
+import { api, errMsg, fmtDate, mins, useMe } from "@/lib/client";
+import { PageBand, PillTabs, SafeImg, WRAP } from "./home/parts";
 import { RequireAuth } from "./Guard";
-import { PosterCard, PosterGrid, RemindButton } from "./TitleCard";
+import { PosterCard, RemindButton } from "./TitleCard";
 
 export function MyList() {
   return <RequireAuth profile><MyListInner /></RequireAuth>;
 }
+
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+function dayGroup(iso: string) {
+  const days = Math.floor((startOfDay(new Date()) - startOfDay(new Date(iso))) / 864e5);
+  return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? "Earlier this week" : "Earlier";
+}
+const watchedAt = (iso: string) => { const g = dayGroup(iso); const t = new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }); return g === "Today" || g === "Yesterday" ? `Watched ${g}, ${t}` : `Watched ${fmtDate(iso)}`; };
+
+function HistoryList({ items }: { items: HistoryRow[] }) {
+  const groups: [string, HistoryRow[]][] = [];
+  for (const h of items) { const g = dayGroup(h.watchedAt); const last = groups[groups.length - 1]; if (last && last[0] === g) last[1].push(h); else groups.push([g, [h]]); }
+  return (
+    <div className="grid gap-8">
+      {groups.map(([g, rows]) => (
+        <section key={g} aria-label={g}>
+          <div className="mb-3 flex items-center gap-4"><h2 className="shrink-0 text-xl font-semibold">{g}</h2><span aria-hidden className="h-px flex-1 bg-line" /></div>
+          <ul className="grid gap-3">
+            {rows.map((h) => (
+              <li key={h.id + (h.episodeId ?? "") + h.watchedAt} className="grid grid-cols-[120px_1fr] items-center gap-x-4 gap-y-3 overflow-hidden rounded-xl border border-line bg-surface p-2.5 sm:grid-cols-[200px_minmax(0,1fr)_minmax(0,1.1fr)_auto] sm:gap-x-6">
+                <Link href={`/title/${h.id}`} aria-hidden tabIndex={-1} className="block aspect-video overflow-hidden rounded-lg bg-surface-3"><SafeImg src={h.backdrop || h.poster} className="size-full" /></Link>
+                <div className="min-w-0">
+                  <Link href={`/title/${h.id}`} className="block truncate font-display text-2xl leading-tight tracking-wide hover:text-amber sm:text-[1.7rem]">{h.name}</Link>
+                  <p className="truncate text-[13px] text-dim">{[h.type === "movie" ? "Movie" : "Series", h.episodeLabel, String(h.year), h.type === "movie" ? mins(h.runtimeMin) : ""].filter(Boolean).join(" · ")}</p>
+                </div>
+                <div className="col-span-2 min-w-0 sm:col-span-1">
+                  <p className="text-[13px] text-muted">{watchedAt(h.watchedAt)}</p>
+                  <div className="mt-1.5 flex items-center gap-3"><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-text/15"><span className="block h-full bg-amber" style={{ width: `${h.completed ? 100 : Math.min(100, h.progressPct ?? 0)}%` }} /></span><span className="w-10 text-right text-xs text-muted">{h.completed ? 100 : Math.min(100, h.progressPct ?? 0)}%</span></div>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  {h.completed
+                    ? <span className={buttonClass("outline", "md", "pointer-events-none w-full min-w-28 border-line text-muted sm:w-auto")}><Check className="size-4" aria-hidden />Watched</span>
+                    : <Link href={`/watch/${h.id}${h.episodeId ? `?ep=${h.episodeId}` : ""}`} className={buttonClass("primary", "md", "w-full min-w-28 sm:w-auto")}><Play className="size-4 fill-current" aria-hidden />Resume</Link>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function MyListInner() {
   const { profile } = useMe();
   const [tab, setTab] = useState<"list" | "history">("list");
   const wl = useQuery({ queryKey: ["watchlist", profile?.id], queryFn: api.getWatchlist });
   const hi = useQuery({ queryKey: ["history", profile?.id], queryFn: api.getHistory, enabled: tab === "history" });
   const q = tab === "list" ? wl : hi;
+  const band = (tab === "list" ? wl.data?.items : hi.data?.items)?.find((x) => x.backdrop)?.backdrop;
   return (
-    <div className="mx-auto max-w-[1500px] px-4 py-8 sm:px-6 lg:px-10">
-      <h1 className="font-display text-5xl sm:text-6xl">My List</h1>
-      <p className="mt-1 text-sm text-muted">Saved titles and history belong to the {profile?.name} profile only.</p>
-      <div role="tablist" aria-label="My List sections" className="mt-5 flex gap-2">
-        {([["list", "Saved"], ["history", "Watch history"]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`h-10 rounded-full border px-4 text-sm font-medium ${tab === k ? "border-amber bg-amber/15 text-amber" : "border-line text-muted hover:text-white"}`}>{l}</button>)}
-      </div>
-      <div className="mt-6">
+    <>
+      <PageBand title="My List" image={band} sub={<>Saved titles and history belong to the {profile?.name} profile only.</>}>
+        <div className="mt-5"><PillTabs label="My List sections" value={tab} onChange={setTab} items={[{ key: "list", label: "Saved" }, { key: "history", label: "Watch History" }]} /></div>
+      </PageBand>
+      <div className={`${WRAP} py-6 sm:py-8`}>
         {q.isLoading ? <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-[2/3]" />)}</div>
           : q.error ? <ErrorState message={errMsg(q.error)} onRetry={() => q.refetch()} />
-          : tab === "list" ? (wl.data!.items.length ? <PosterGrid items={wl.data!.items} /> : <EmptyState icon={<BookmarkX className="size-8" />} title="Your list is empty" action={<Link href="/browse" className={buttonClass()}>Find something to save</Link>}>Tap the bookmark on any title to keep it here.</EmptyState>)
-          : (hi.data!.items.length ? <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-6">{hi.data!.items.map((h) => <li key={h.id + (h.episodeId ?? "")}><PosterCard card={h} className="!w-full" /><p className="mt-1 text-xs text-dim">{h.completed ? "Finished" : `${h.progressPct}% watched`} · {fmtDate(h.watchedAt)}</p></li>)}</ul> : <EmptyState icon={<History className="size-8" />} title="Nothing watched yet">Titles you play on this profile show up here.</EmptyState>)}
+          : tab === "list" ? (wl.data!.items.length
+            ? <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 [&>div]:w-full">{wl.data!.items.map((c) => <PosterCard key={c.id} card={c} alwaysSave />)}</div>
+            : <EmptyState icon={<BookmarkX className="size-8" />} title="Your list is empty" action={<Link href="/movies" className={buttonClass()}>Browse Movies</Link>}>Tap the bookmark on any title to keep it here.</EmptyState>)
+          : (hi.data!.items.length ? <HistoryList items={hi.data!.items} /> : <EmptyState icon={<History className="size-8" />} title="Nothing watched yet" action={<Link href="/movies" className={buttonClass()}>Find something to watch</Link>}>Titles you play on this profile show up here.</EmptyState>)}
       </div>
-    </div>
+    </>
   );
 }
 

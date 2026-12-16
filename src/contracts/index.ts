@@ -118,7 +118,7 @@ export interface MediaAsset {
 export interface TitleCard {
   id: Id; type: TitleType; name: string; year: number; ageRating: number; genres: string[]; language: string;
   poster: string; backdrop: string; kids: boolean; access: AccessType; comingSoon: boolean; releaseDate?: Iso;
-  rating: number; top10Rank?: number; tagline: string; runtimeMin: number; progressPct?: number; episodeLabel?: string; inWatchlist?: boolean;
+  rating: number; top10Rank?: number; tagline: string; runtimeMin: number; /** Series only, set on catalogue lists. */ seasons?: number; progressPct?: number; episodeLabel?: string; inWatchlist?: boolean;
   reminder?: boolean;
 }
 

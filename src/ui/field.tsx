@@ -1,17 +1,14 @@
 "use client";
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { cn } from "./cn";
 
-const control = "w-full rounded-md border border-line bg-surface-2 px-3 text-sm text-text placeholder:text-dim transition-colors hover:border-[#35506f] focus:border-amber focus:outline-none disabled:opacity-60 aria-[invalid=true]:border-bad";
+const control = "w-full rounded-md border border-line bg-surface-2 px-3 text-sm text-text placeholder:text-dim transition-colors hover:border-amber/50 focus:border-amber focus:outline-none disabled:opacity-60 aria-[invalid=true]:border-bad";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
   return <input ref={ref} className={cn(control, "h-10", className)} {...p} />;
 });
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...p }, ref) {
   return <textarea ref={ref} className={cn(control, "min-h-24 py-2", className)} {...p} />;
-});
-export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, children, ...p }, ref) {
-  return <select ref={ref} className={cn(control, "h-10 pr-8", className)} {...p}>{children}</select>;
 });
 
 /** Label + control + hint/error wired with aria attributes. Pass a render function to get the generated props. */

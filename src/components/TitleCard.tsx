@@ -24,7 +24,7 @@ export function SaveButton({ card, className = "" }: { card: Card; className?: s
   );
 }
 
-export function RemindButton({ card }: { card: Card }) {
+export function RemindButton({ card, variant = "default", next = "/coming-soon" }: { card: Card; variant?: "default" | "solid"; next?: string }) {
   const qc = useQueryClient();
   const { toast } = useToast();
   const { signedIn } = useMe();
@@ -33,7 +33,13 @@ export function RemindButton({ card }: { card: Card }) {
     onSuccess: (r) => { toast(r.reminder ? `We will remind you about ${card.name}` : "Reminder removed"); qc.invalidateQueries(); },
     onError: (e) => toast(errMsg(e), "bad"),
   });
-  if (!signedIn) return <Link href="/login?next=/coming-soon" className="text-xs text-amber hover:underline">Sign in to get reminded</Link>;
+  if (variant === "solid") {
+    // Homepage Coming Soon card: a full-size button. Signed-out visitors are sent to log in first, as before.
+    const cls = `inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-60 ${card.reminder ? "border border-amber bg-amber/15 text-amber" : "bg-amber text-[#14110b] hover:bg-[#f2d584]"}`;
+    if (!signedIn) return <Link href={`/login?next=${encodeURIComponent(next)}`} className={cls}><Bell className="size-4" aria-hidden />Remind Me</Link>;
+    return <button onClick={() => m.mutate()} disabled={m.isPending} aria-pressed={!!card.reminder} className={cls}><Bell className={`size-4 ${card.reminder ? "fill-current" : ""}`} aria-hidden />{card.reminder ? "Reminder set" : "Remind Me"}</button>;
+  }
+  if (!signedIn) return <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-xs text-amber hover:underline">Sign in to get reminded</Link>;
   return (
     <button onClick={() => m.mutate()} disabled={m.isPending} aria-pressed={!!card.reminder} className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold ${card.reminder ? "border-amber bg-amber/15 text-amber" : "border-line text-muted hover:text-white"}`}>
       <Bell className="size-3.5" aria-hidden />{card.reminder ? "Reminder set" : "Remind me"}
@@ -41,11 +47,11 @@ export function RemindButton({ card }: { card: Card }) {
   );
 }
 
-export function PosterCard({ card, rank, className = "" }: { card: Card; rank?: number; className?: string }) {
+export function PosterCard({ card, rank, className = "", alwaysSave }: { card: Card; rank?: number; className?: string; alwaysSave?: boolean }) {
   return (
     <div className={`group relative shrink-0 ${rank ? "w-[200px] sm:w-[230px]" : "w-[138px] sm:w-[168px] lg:w-[184px]"} snap-start ${className}`}>
       <Link href={`/title/${card.id}`} className="relative flex items-end" aria-label={`${card.name}${card.comingSoon ? ", coming soon" : ""}`}>
-        {rank && <span aria-hidden className="font-display -mr-5 mb-[-6px] w-[92px] shrink-0 select-none text-right text-[150px] leading-[0.78] text-transparent [-webkit-text-stroke:2px_#ffb33c]">{rank}</span>}
+        {rank && <span aria-hidden className="font-display -mr-5 mb-[-6px] w-[92px] shrink-0 select-none text-right text-[150px] leading-[0.78] text-transparent [-webkit-text-stroke:2px_var(--color-amber)]">{rank}</span>}
         <span className={`relative block aspect-[2/3] overflow-hidden rounded-lg border border-white/8 bg-surface-2 transition duration-200 group-hover:-translate-y-1 group-hover:border-amber/60 group-hover:shadow-pop ${rank ? "w-[120px] sm:w-[140px]" : "w-full"}`}>
           <img src={card.poster} alt="" loading="lazy" className="size-full object-cover" />
           <span className="absolute left-1.5 top-1.5 flex gap-1">
@@ -55,13 +61,13 @@ export function PosterCard({ card, rank, className = "" }: { card: Card; rank?: 
           {card.progressPct !== undefined && <span className="absolute inset-x-0 bottom-0 h-1 bg-black/60"><span className="block h-full bg-amber" style={{ width: `${card.progressPct}%` }} /></span>}
         </span>
       </Link>
-      {!rank && <SaveButton card={card} className="absolute right-1.5 top-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100" />}
+      {!rank && <SaveButton card={card} className={`absolute right-1.5 top-1.5 opacity-100 focus-visible:opacity-100 ${alwaysSave ? "" : "sm:opacity-0 sm:group-hover:opacity-100"}`} />}
       {!rank && (
         <div className="mt-2 px-0.5">
           <p className="truncate text-sm font-medium">{card.name}</p>
           <p className="flex items-center gap-1.5 text-xs text-dim">
-            {card.episodeLabel ? <span className="text-amber">{card.episodeLabel}</span> : <span>{card.year}</span>}<span aria-hidden>·</span><span>{ageText(card.ageRating)}</span><span aria-hidden>·</span>
-            <span className="inline-flex items-center gap-0.5"><Star className="size-3 fill-amber text-amber" aria-hidden />{card.rating.toFixed(1)}</span>
+            {card.episodeLabel ? <span className="text-amber">{card.episodeLabel}</span> : card.type === "series" && card.seasons ? <span>{card.seasons} Season{card.seasons > 1 ? "s" : ""}</span> : <span>{card.year}</span>}
+            {card.type === "movie" && <><span aria-hidden>·</span><span>{ageText(card.ageRating)}</span><span aria-hidden>·</span><span className="inline-flex items-center gap-0.5"><Star className="size-3 fill-amber text-amber" aria-hidden />{card.rating.toFixed(1)}</span></>}
           </p>
         </div>
       )}

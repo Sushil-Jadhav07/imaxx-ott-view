@@ -49,8 +49,13 @@ export function listTitles(v: Viewer, o: ListOpts) {
     const s = o.sort ?? "popular";
     items = [...items].sort(s === "newest" ? (a, b) => b.year - a.year || b.popularity - a.popularity : s === "az" ? (a, b) => a.name.localeCompare(b.name) : (a, b) => b.popularity - a.popularity);
   }
-  const page = o.page ?? 1, size = o.limit ?? 48;
-  return { items: items.slice((page - 1) * size, page * size).map((t) => card(t, v)), total: items.length, page, pageSize: size };
+  const page = o.page ?? 1, size = Math.min(o.limit ?? 48, 200);
+  const out = items.slice((page - 1) * size, page * size).map((t) => card(t, v));
+  if (out.some((c) => c.type === "series")) { // season counts for series cards, from one episode read
+    const eps = store.all<Episode>("episodes").filter((e) => e.status === "published");
+    for (const c of out) if (c.type === "series") c.seasons = new Set(eps.filter((e) => e.titleId === c.id).map((e) => e.season)).size || undefined;
+  }
+  return { items: out, total: items.length, page, pageSize: size };
 }
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD");

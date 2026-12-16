@@ -41,7 +41,7 @@ export function createViewerApi(o: ClientOptions = {}) {
     removeDevice: (id: string) => r<{ ok: true; signedOut: boolean }>("DELETE", `devices/${id}`),
     // discovery
     getHome: () => r<HomePayload>("GET", "home"),
-    listTitles: (q: { type?: string; genre?: string; language?: string; year?: string; sort?: string; q?: string; collection?: string; page?: number }) => r<Paged<TitleCard>>("GET", `titles${qs(q)}`),
+    listTitles: (q: { type?: string; genre?: string; language?: string; year?: string; sort?: string; q?: string; collection?: string; page?: number; limit?: number }) => r<Paged<TitleCard>>("GET", `titles${qs(q)}`),
     getTitle: (id: string) => r<TitleDetail>("GET", `titles/${id}`),
     suggest: (q: string) => r<{ titles: { id: string; name: string; poster?: string; year?: number }[]; people: { name: string; role: string }[]; genres: string[] }>("GET", `search/suggest${qs({ q })}`),
     getFilters: () => r<{ genres: string[]; languages: string[]; years: number[] }>("GET", "meta/filters"),

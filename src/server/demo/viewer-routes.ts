@@ -46,7 +46,7 @@ const routes: Route[] = [
   ["GET", "home", (c) => { const a = getAuth(c); return home(a); }],
   ["GET", "titles", (c) => {
     const a = getAuth(c); const q = c.query;
-    return listTitles(a, { type: q.get("type") ?? undefined, genre: q.get("genre") ?? undefined, language: q.get("language") ?? undefined, year: q.get("year") ?? undefined, sort: q.get("sort") ?? undefined, q: q.get("q") ?? undefined, collection: q.get("collection") ?? undefined, page: Number(q.get("page") ?? 1) });
+    return listTitles(a, { type: q.get("type") ?? undefined, genre: q.get("genre") ?? undefined, language: q.get("language") ?? undefined, year: q.get("year") ?? undefined, sort: q.get("sort") ?? undefined, q: q.get("q") ?? undefined, collection: q.get("collection") ?? undefined, page: Number(q.get("page") ?? 1), limit: q.get("limit") ? Number(q.get("limit")) : undefined });
   }],
   ["GET", "titles/:id", (c) => titleDetail(c.params.id, getAuth(c))],
   ["GET", "search/suggest", (c) => suggest(getAuth(c), c.query.get("q") ?? "")],

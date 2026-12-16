@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: { default: "IMAXX TV: movies, series, reels and live", template: "%s | IMAXX TV" },
   description: "IMAXX TV is a streaming demo: movies, series, reels and live streams. This site is a frontend prototype with simulated payments.",
 };
-export const viewport: Viewport = { themeColor: "#070E18", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#080808", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

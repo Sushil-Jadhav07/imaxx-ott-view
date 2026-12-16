@@ -1,6 +1,6 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ProfileInput, type Profile } from "@/contracts";
+import { LANGUAGES, ProfileInput, type Profile } from "@/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, Pencil, Plus, ShieldCheck } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -83,8 +83,8 @@ export function ProfileEditor({ profile, open, onClose, parental }: { profile?: 
           </fieldset>
           <Controller control={control} name="kids" render={({ field }) => <Switch checked={field.value} onChange={(v) => { field.onChange(v); if (v) setValue("maxAge", 7); }} label="Kids profile" description="Child-friendly home. Only age-appropriate kids titles, no reviews or purchases." />} />
           <Field label="Allowed age rating" hint={kids ? "Kids profiles top out at 12+" : "Titles rated above this need the profile PIN or are hidden"}>{(p) => (
-            <Select {...p} {...register("maxAge", { valueAsNumber: true })}>{[0, 7, 13, 16, 18].filter((a) => !kids || a <= 12).map((a) => <option key={a} value={a}>{a === 0 ? "U (all ages)" : `${a}+`}</option>)}</Select>)}</Field>
-          <Field label="Language preference">{(p) => <Select {...p} {...register("language")}>{["English", "Hindi", "Tamil", "Telugu", "Bengali", "Marathi"].map((l) => <option key={l}>{l}</option>)}</Select>}</Field>
+            <Controller control={control} name="maxAge" render={({ field }) => <Select {...p} value={String(field.value)} onChange={(v) => field.onChange(Number(v))} options={[0, 7, 13, 16, 18].filter((a) => !kids || a <= 12).map((a) => ({ value: String(a), label: a === 0 ? "U (all ages)" : `${a}+` }))} />} />)}</Field>
+          <Field label="Language preference">{(p) => <Controller control={control} name="language" render={({ field }) => <Select {...p} value={field.value} onChange={field.onChange} options={[...LANGUAGES]} />} />}</Field>
           <Field label={profile?.pin ? "New PIN (leave blank to keep)" : "PIN (optional)"} hint="4 digits. Protects the profile, restricted titles and purchases." error={errors.pin?.message}>{(p) => <Input {...p} inputMode="numeric" maxLength={4} autoComplete="off" {...register("pin")} />}</Field>
           <Controller control={control} name="pinLocked" render={({ field }) => <Switch checked={field.value} onChange={field.onChange} label="Require PIN to open this profile" />} />
           {parental && (

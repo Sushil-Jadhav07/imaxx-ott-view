@@ -1,14 +1,14 @@
 "use client";
 import type { TitleDetail } from "@/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Clapperboard, Download, Flag, Lock, Play, Plus, Star, Timer } from "lucide-react";
+import { Check, ChevronLeft, Clapperboard, Download, Flag, Lock, Play, Plus, Star, Timer } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, buttonClass, Dialog, EmptyState, ErrorState, Notice, Select, Skeleton, Textarea, useToast } from "@/ui";
+import { Badge, Button, buttonClass, Dialog, EmptyState, ErrorState, Field, Notice, Select, Skeleton, Textarea, useToast } from "@/ui";
 import { ApiClientError } from "@/api-client";
 import { ageText, api, errMsg, fmtDate, getNetwork, mins, money, timeLeft, useMe } from "@/lib/client";
 import { PinDialog } from "./PinDialog";
-import { Rail } from "./Rail";
+import { HRail, PosterTile, SafeImg, WRAP } from "./home/parts";
 import { RemindButton, SaveButton } from "./TitleCard";
 
 function useCountdown(iso?: string) {
@@ -36,32 +36,40 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
   const qc = useQueryClient(); const { toast } = useToast();
   const [pin, setPin] = useState(false); const [trailer, setTrailer] = useState(false); const [report, setReport] = useState(false);
   const [season, setSeason] = useState(1);
+  const [tab, setTab] = useState<string>(t.type === "series" ? "episodes" : "overview");
   const left = useCountdown(a.entitlement?.kind === "rent" ? a.entitlement.expiresAt : undefined);
   const playHref = `/watch/${t.id}${t.type === "series" && d.nextUp?.episodeId ? `?ep=${d.nextUp.episodeId}` : ""}`;
   const seasons = [...new Set(d.episodes.map((e) => e.season))];
   const dl = useMutation({ mutationFn: () => api.startDownload({ titleId: t.id, episodeId: t.type === "series" ? d.nextUp?.episodeId : undefined, network: getNetwork() }), onSuccess: (r) => toast(`Added to Downloads (${r.quality}). Simulated download.`), onError: (e) => toast(errMsg(e), "bad") });
   const rentOnly = t.access === "rent_buy";
+  const isSeries = t.type === "series";
+  const tabs = isSeries ? ([["episodes", "Episodes"], ["details", "Details"], ...(d.similar.length ? [["similar", "More Like This"]] : [])] as const) : ([["overview", "Overview"], ["details", "Details"]] as const);
+  const cur = (tabs as readonly (readonly [string, string])[]).some(([k]) => k === tab) ? tab : tabs[0][0];
+  const activeSeason = seasons.includes(season) ? season : seasons[0];
+  const meta = [t.genres.slice(0, 3).join(", "), String(t.year), ageText(t.ageRating), t.type === "movie" ? mins(t.runtimeMin) : seasons.length ? `${seasons.length} Season${seasons.length > 1 ? "s" : ""}` : "", t.language].filter(Boolean);
+  const progressEp = d.progress && !d.progress.completed ? d.progress.episodeId : undefined;
   return (
     <article>
-      <div className="relative isolate overflow-hidden">
-        <img src={t.backdrop} alt="" className="absolute inset-0 -z-10 size-full object-cover object-right opacity-90" />
-        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-bg via-bg/85 to-bg/20" /><div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-t from-bg to-transparent" />
-        <div className="mx-auto grid max-w-[1500px] gap-8 px-4 pb-10 pt-10 sm:px-6 md:grid-cols-[220px_1fr] lg:px-10 lg:pt-16">
-          <img src={t.poster} alt={`${t.name} poster`} className="hidden aspect-[2/3] w-[220px] rounded-xl border border-line object-cover shadow-pop md:block" />
-          <div className="max-w-3xl">
-            <p className="mb-2 flex flex-wrap items-center gap-2 text-sm font-semibold text-amber">{t.type === "series" ? "Series" : "Movie"}{t.comingSoon && <Badge tone="amber">Coming soon</Badge>}{rentOnly && <Badge tone="amber">Rent or buy</Badge>}{kids && <Badge tone="ok">Kids profile</Badge>}</p>
-            <h1 className="hero-title text-6xl sm:text-8xl">{t.name}</h1>
-            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/85">
-              <span className="inline-flex items-center gap-1"><Star className="size-4 fill-amber text-amber" aria-hidden />{t.rating.toFixed(1)}<span className="text-dim">({t.ratingCount || "no"} reviews)</span></span>
-              <span>{t.year}</span><span className="rounded border border-white/40 px-1.5 text-xs">{ageText(t.ageRating)}</span>{t.type === "movie" && <span>{mins(t.runtimeMin)}</span>}<span>{t.genres.join(" · ")}</span><span>{t.language}</span>
+      <div className="relative isolate overflow-hidden border-b border-line-soft">
+        <img src={t.backdrop} alt="" className="absolute inset-0 -z-10 size-full object-cover object-[72%_20%]" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-bg via-bg/80 via-35% to-bg/10 max-lg:via-bg/60" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-2/5 bg-gradient-to-t from-bg to-transparent" />
+        <div className={`${WRAP} pb-8 pt-5 sm:pb-10`}>
+          <Link href={isSeries ? "/series" : "/movies"} className="inline-flex items-center gap-1.5 text-sm text-text/85 transition hover:text-amber"><ChevronLeft className="size-4" aria-hidden />Back to {isSeries ? "Series" : "Movies"}</Link>
+          <div className="mt-8 max-w-[44rem] sm:mt-10">
+            {(t.comingSoon || rentOnly || kids) && <p className="mb-3 flex flex-wrap items-center gap-2">{t.comingSoon && <Badge tone="amber">Coming soon</Badge>}{rentOnly && <Badge tone="amber">Rent or buy</Badge>}{kids && <Badge tone="ok">Kids profile</Badge>}</p>}
+            <h1 className="hero-title text-[clamp(3.2rem,7.5vw,6.5rem)] font-normal">{t.name}</h1>
+            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text/85">
+              <span className="inline-flex items-center gap-1"><Star className="size-4 fill-amber text-amber" aria-hidden />{t.rating.toFixed(1)}{t.ratingCount ? <span className="text-dim">({t.ratingCount})</span> : null}</span>
+              {meta.map((m, k) => <span key={k} className="before:mr-3 before:inline-block before:h-3 before:w-px before:bg-text/35 before:align-[-2px] before:content-['']">{m}</span>)}
             </p>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/85">{t.synopsis}</p>
+            <p className="mt-4 line-clamp-4 max-w-2xl text-base leading-relaxed text-text/85">{t.synopsis}</p>
 
             <div className="mt-6 flex flex-wrap items-center gap-3" data-testid="actions">
               {t.comingSoon ? (
-                <><RemindButton card={d.card} />{t.releaseDate && <span className="text-sm text-muted">Releases {fmtDate(t.releaseDate)}</span>}</>
+                <><RemindButton card={d.card} variant="solid" next={`/title/${t.id}`} />{t.releaseDate && <span className="text-sm text-muted">Releases {fmtDate(t.releaseDate)}</span>}</>
               ) : a.allowed ? (
-                <Link href={playHref} data-testid="play-link" className={buttonClass("primary", "lg", "min-w-40")}><Play className="size-5 fill-current" aria-hidden />{a.action === "resume" ? "Resume" : "Play"}{t.type === "series" && d.nextUp ? <span className="text-xs font-medium opacity-80">{d.nextUp.label.split(" ")[0]}</span> : null}</Link>
+                <Link href={playHref} data-testid="play-link" className={buttonClass("primary", "lg", "min-w-40")}><Play className="size-5 fill-current" aria-hidden />{a.action === "resume" ? "Resume" : "Play"}{isSeries && d.nextUp ? <span className="text-xs font-medium opacity-80">{d.nextUp.label.split(" ")[0]}</span> : null}</Link>
               ) : a.action === "login" ? (
                 <Link href={`/login?next=/title/${t.id}`} className={buttonClass("primary", "lg")}>Sign in to watch</Link>
               ) : a.action === "subscribe" ? (
@@ -69,13 +77,13 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
               ) : a.action === "rent" ? (
                 <>
                   {t.rentPrice !== undefined && <Link href={`/checkout?kind=rent&target=${t.id}&next=/title/${t.id}`} data-testid="rent-cta" className={buttonClass("primary", "lg")}>Rent {money(t.rentPrice)}<span className="text-xs font-medium opacity-80">{t.rentHours}h</span></Link>}
-                  {t.buyPrice !== undefined && <Link href={`/checkout?kind=buy&target=${t.id}&next=/title/${t.id}`} data-testid="buy-cta" className={buttonClass("secondary", "lg")}>Buy {money(t.buyPrice)}</Link>}
+                  {t.buyPrice !== undefined && <Link href={`/checkout?kind=buy&target=${t.id}&next=/title/${t.id}`} data-testid="buy-cta" className={buttonClass("outline", "lg")}>Buy {money(t.buyPrice)}</Link>}
                 </>
               ) : a.action === "pin" ? (
                 <Button size="lg" onClick={() => setPin(true)}><Lock className="size-5" aria-hidden />Enter PIN to watch</Button>
               ) : null}
-              {signedIn && !t.comingSoon && <span className="flex items-center gap-2 text-sm text-muted"><SaveButton card={d.card} className="!size-11 !bg-surface-3" />{d.inWatchlist ? "In My List" : "Add to My List"}</span>}
-              {(t.trailerMediaId || t.trailerYoutubeKey) && <Button variant="outline" size="lg" onClick={() => setTrailer(true)}><Clapperboard className="size-5" aria-hidden />Trailer</Button>}
+              {(t.trailerMediaId || t.trailerYoutubeKey) && <Button variant="outline" size="lg" className="bg-black/30 backdrop-blur-sm" onClick={() => setTrailer(true)}><Clapperboard className="size-5" aria-hidden />Trailer</Button>}
+              {signedIn && !t.comingSoon && <MyListButton card={d.card} inList={d.inWatchlist} />}
               {a.allowed && t.downloadable && <Button variant="secondary" size="lg" loading={dl.isPending} onClick={() => dl.mutate()}><Download className="size-5" aria-hidden />Download</Button>}
             </div>
             {!a.allowed && a.reason && a.action !== "login" && <Notice tone={a.action === "blocked" || a.action === "limit" ? "bad" : "info"} className="mt-4 max-w-xl" title={a.action === "blocked" ? "Cannot play on this profile" : undefined}>{a.reason}</Notice>}
@@ -85,43 +93,86 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
         </div>
       </div>
 
-      <div className="mx-auto max-w-[1500px] space-y-12 px-4 py-10 sm:px-6 lg:px-10">
-        {t.type === "series" && (
-          <section aria-labelledby="eps-h">
-            <div className="mb-4 flex items-center justify-between gap-4"><h2 id="eps-h" className="text-xl font-semibold">Episodes</h2>
-              {seasons.length > 1 && <Select aria-label="Season" value={season} onChange={(e) => setSeason(Number(e.target.value))} className="w-36">{seasons.map((s) => <option key={s} value={s}>Season {s}</option>)}</Select>}</div>
-            <ol className="grid gap-2">
-              {d.episodes.filter((e) => e.season === (seasons.includes(season) ? season : seasons[0])).map((e) => (
-                <li key={e.id}><Link href={a.allowed ? `/watch/${t.id}?ep=${e.id}` : "#"} aria-disabled={!a.allowed} className={`flex items-center gap-4 rounded-xl border border-line bg-surface p-3 ${a.allowed ? "hover:border-amber/60" : "pointer-events-none opacity-60"}`}>
-                  <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-surface-3 font-display text-2xl">{e.number}</span>
-                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{e.name}</span><span className="block truncate text-sm text-muted">{e.synopsis}</span></span>
-                  <span className="shrink-0 text-sm text-dim">{e.durationMin}m</span><Play className="size-5 shrink-0 text-amber" aria-hidden /></Link></li>
-              ))}
-            </ol>
+      <div className="border-b border-line-soft">
+        <div className={WRAP}>
+          <div role="tablist" aria-label="Title sections" className="flex gap-1 overflow-x-auto scrollbar-none">
+            {tabs.map(([k, l]) => <button key={k} role="tab" id={`tab-${k}`} aria-selected={cur === k} aria-controls="title-panel" onClick={() => setTab(k)} className={`relative h-12 shrink-0 px-4 text-[15px] font-semibold transition ${cur === k ? "text-text after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-amber" : "text-muted hover:text-text"}`}>{l}</button>)}
+          </div>
+        </div>
+      </div>
+
+      <div id="title-panel" role="tabpanel" aria-labelledby={`tab-${cur}`}>
+        {cur === "overview" && (
+          <>
+            <div className={`${WRAP} grid grid-cols-1 gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-12`}>
+              <section aria-labelledby="ov-h"><h2 id="ov-h" className="mb-3 text-xl font-semibold">Overview</h2><p className="max-w-prose leading-relaxed text-text/85">{t.synopsis}</p></section>
+              <CastCrew t={t} />
+            </div>
+            {d.similar.length > 0 && <HRail id="similar" title="Related Movies" count={d.similar.length}>{d.similar.map((c) => <PosterTile key={c.id} card={c} />)}</HRail>}
+          </>
+        )}
+        {cur === "episodes" && (
+          <section aria-labelledby="eps-h" className={`${WRAP} py-8`}>
+            <h2 id="eps-h" className="sr-only">Episodes</h2>
+            {seasons.length > 0 && <Select variant="filter" prefix="Season" aria-label="Season" className="mb-5 w-full sm:w-auto" value={String(activeSeason)} onChange={(v) => setSeason(Number(v))} options={seasons.map((n) => ({ value: String(n), label: `Season ${n}` }))} />}
+            {d.episodes.length === 0 ? <EmptyState title="No episodes yet">Episodes will show here when they are published.</EmptyState> : (
+              <ol className="grid gap-3">
+                {d.episodes.filter((e) => e.season === activeSeason).map((e) => {
+                  const here = progressEp === e.id; const done = d.progress?.completed && d.progress.episodeId === e.id;
+                  const pct = here ? Math.min(100, Math.round((d.progress!.positionSec / Math.max(1, e.durationMin * 60)) * 100)) : 0;
+                  return (
+                    <li key={e.id}>
+                      <Link href={a.allowed ? `/watch/${t.id}?ep=${e.id}` : "#"} aria-disabled={!a.allowed} className={`group grid grid-cols-[112px_1fr] items-center gap-3 overflow-hidden rounded-xl border border-line bg-surface p-2 transition sm:grid-cols-[200px_1fr_auto] sm:gap-5 sm:p-2.5 ${a.allowed ? "hover:border-amber/60" : "pointer-events-none opacity-60"}`}>
+                        <span className="relative block aspect-video overflow-hidden rounded-lg bg-surface-3"><SafeImg src={t.backdrop} className="size-full" /><span aria-hidden className="absolute inset-0 grid place-items-center bg-black/25 opacity-0 transition group-hover:opacity-100"><Play className="size-7 fill-current text-amber" /></span></span>
+                        <span className="min-w-0">
+                          <span className="flex items-baseline gap-2"><span className="font-display text-xl text-amber">E{e.number}</span><span className="truncate font-semibold">{e.name}</span><span className="shrink-0 text-sm text-dim">{e.durationMin}m</span></span>
+                          <span className="mt-1 line-clamp-2 text-sm text-muted">{e.synopsis}</span>
+                          {here && <span className="mt-2 flex items-center gap-3 text-xs text-muted"><span className="h-1 max-w-sm flex-1 overflow-hidden rounded-full bg-text/15"><span className="block h-full bg-amber" style={{ width: `${pct}%` }} /></span>{Math.max(0, e.durationMin - Math.round(d.progress!.positionSec / 60))}m left</span>}
+                        </span>
+                        <span className={`${here ? "col-span-2 sm:col-span-1" : "hidden sm:inline-flex"} ${buttonClass(here ? "primary" : "outline", "md", "min-w-28 justify-self-end")}`}>{done ? <Check className="size-4" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}{here ? "Resume" : done ? "Watched" : "Play"}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
           </section>
         )}
-        {d.similar.length > 0 && <div className="-mx-4 sm:-mx-6 lg:-mx-10"><Rail id="similar" title="More like this" items={d.similar} /></div>}
-        <Reviews d={d} signedIn={signedIn} kids={kids} />
-        <section aria-labelledby="det-h">
-          <h2 id="det-h" className="mb-4 text-xl font-semibold">Details</h2>
-          <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            {[["Director", t.director], ["Genres", t.genres.join(", ")], ["Audio", t.audioLanguages.join(", ") + (t.audioTypes.length ? ` (${t.audioTypes.join(", ")})` : "")], ["Subtitles", t.subtitleLanguages.join(", ")], ["Aspect ratio", t.aspectRatios.join(", ")], ["Rated", ageText(t.ageRating)]].map(([k, v]) => v ? (
-              <div key={k}><dt className="text-dim">{k}</dt><dd className="mt-0.5">{v}</dd></div>) : null)}
-          </dl>
-          {t.cast.length > 0 && (
-            <div className="mt-6"><h3 className="mb-3 text-sm text-dim">Cast</h3>
-              <ul className="scrollbar-none flex gap-4 overflow-x-auto pb-2">{t.cast.map((c) => (
-                <li key={c.name + c.role} className="w-24 shrink-0 text-center">
-                  {c.photo ? <img src={c.photo} alt="" loading="lazy" className="mx-auto size-20 rounded-full bg-surface-3 object-cover" /> : <span className="mx-auto grid size-20 place-items-center rounded-full bg-surface-3 font-display text-3xl text-muted" aria-hidden>{c.name[0]}</span>}
-                  <p className="mt-1.5 text-xs font-medium">{c.name}</p><p className="text-[11px] text-dim">{c.role}</p></li>))}</ul></div>)}
-          {signedIn && <button onClick={() => setReport(true)} className="mt-6 inline-flex items-center gap-1.5 text-sm text-muted hover:text-white"><Flag className="size-4" aria-hidden />Report this title</button>}
-        </section>
+        {cur === "similar" && d.similar.length > 0 && <HRail id="similar" title="More Like This" count={d.similar.length}>{d.similar.map((c) => <PosterTile key={c.id} card={c} />)}</HRail>}
+        {cur === "details" && (
+          <section aria-labelledby="det-h" className={`${WRAP} py-8`}>
+            <h2 id="det-h" className="mb-4 text-xl font-semibold">Details</h2>
+            <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              {[["Director", t.director], ["Genres", t.genres.join(", ")], ["Audio", t.audioLanguages.join(", ") + (t.audioTypes.length ? ` (${t.audioTypes.join(", ")})` : "")], ["Subtitles", t.subtitleLanguages.join(", ")], ["Aspect ratio", t.aspectRatios.join(", ")], ["Rated", ageText(t.ageRating)]].map(([k, v]) => v ? (
+                <div key={k}><dt className="text-dim">{k}</dt><dd className="mt-0.5">{v}</dd></div>) : null)}
+            </dl>
+            <div className="mt-8"><CastCrew t={t} /></div>
+            {signedIn && <button onClick={() => setReport(true)} className="mt-6 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><Flag className="size-4" aria-hidden />Report this title</button>}
+          </section>
+        )}
       </div>
+      <div className={`${WRAP} border-t border-line-soft py-10`}><Reviews d={d} signedIn={signedIn} kids={kids} /></div>
 
       <PinDialog open={pin} scope="title" onClose={() => setPin(false)} onVerified={() => { setPin(false); qc.invalidateQueries({ queryKey: ["title", t.id] }); toast("PIN accepted"); }} title="Restricted title" description="Enter the profile PIN to watch this title." />
       <TrailerDialog open={trailer} onClose={() => setTrailer(false)} src={d.trailer?.url} youtubeKey={d.trailer?.youtubeKey} name={t.name} />
       <ReportDialog open={report} onClose={() => setReport(false)} targetKind="title" targetId={t.id} />
     </article>
+  );
+}
+
+function MyListButton({ card, inList }: { card: TitleDetail["card"]; inList: boolean }) {
+  return <span className="flex items-center gap-2 text-sm text-text/85"><SaveButton card={{ ...card, inWatchlist: inList }} className="!size-12 !rounded-lg !border !border-amber/70 !bg-black/30 !text-amber hover:!bg-amber hover:!text-[#14110b]" />{inList ? "In My List" : "Add to My List"}</span>;
+}
+
+function CastCrew({ t }: { t: TitleDetail["title"] }) {
+  const people = [...t.cast.map((c) => ({ name: c.name, role: c.role, photo: c.photo })), ...(t.director ? [{ name: t.director, role: "Director", photo: undefined as string | undefined }] : [])];
+  if (!people.length) return null;
+  return (
+    <section aria-labelledby="cast-h"><h2 id="cast-h" className="mb-3 text-xl font-semibold">Cast &amp; Crew</h2>
+      <ul className="scrollbar-none -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">{people.map((c) => (
+        <li key={c.name + c.role} className="w-24 shrink-0 text-center">
+          <SafeImg src={c.photo} fit="object-cover" className="mx-auto size-20 rounded-lg border border-line bg-surface-3" />
+          <p className="mt-2 text-[13px] font-medium leading-tight">{c.name}</p><p className="text-[12px] text-dim">{c.role}</p></li>))}</ul></section>
   );
 }
 
@@ -141,7 +192,7 @@ export function ReportDialog({ open, onClose, targetKind, targetId }: { open: bo
   return (
     <Dialog open={open} onClose={onClose} title={`Report this ${targetKind}`} description="A moderator will review it in the admin dashboard." footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={busy} onClick={go}>Send report</Button></>}>
       <div className="grid gap-3">
-        <label className="grid gap-1.5 text-[13px] font-medium text-muted">Reason<Select value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((r) => <option key={r}>{r}</option>)}</Select></label>
+        <Field label="Reason">{(p) => <Select {...p} value={reason} onChange={setReason} options={REASONS} />}</Field>
         <label className="grid gap-1.5 text-[13px] font-medium text-muted">Details (optional)<Textarea value={details} onChange={(e) => setDetails(e.target.value)} maxLength={500} /></label>
         {err && <p role="alert" className="text-sm text-bad">{err}</p>}
       </div>

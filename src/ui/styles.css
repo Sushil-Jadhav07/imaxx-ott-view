@@ -1,16 +1,17 @@
-/* IMAXX design tokens shared by Viewer and Admin. Import after `@import "tailwindcss"`. */
+/* IMAXX TV black-and-gold tokens (Viewer). "amber" is the champagne gold #E7C568; line is bronze #94672B at low opacity. */
 @theme {
-  --color-bg: #070e18;
-  --color-surface: #0d1826;
-  --color-surface-2: #132235;
-  --color-surface-3: #1a2d45;
-  --color-line: #243449;
-  --color-line-soft: #1a2a3d;
-  --color-text: #ffffff;
-  --color-muted: #8fa3ba;
-  --color-dim: #62768d;
-  --color-amber: #ffb33c;
-  --color-amber-deep: #e89a1c;
+  --color-bg: #080808;
+  --color-surface: #16130f;
+  --color-surface-2: #1d1913;
+  --color-surface-3: #27211a;
+  --color-line: rgb(148 103 43 / 0.38);
+  --color-line-soft: rgb(148 103 43 / 0.22);
+  --color-text: #f5f0e7;
+  --color-muted: rgb(245 240 231 / 0.68);
+  --color-dim: rgb(245 240 231 / 0.5);
+  --color-amber: #e7c568;
+  --color-amber-deep: #cba956;
+  --color-bronze: #94672b;
   --color-ok: #4ade80;
   --color-warn: #fbbf24;
   --color-bad: #ff6b7a;
@@ -24,7 +25,7 @@
   html { color-scheme: dark; background: var(--color-bg); }
   body { background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
   :focus-visible { outline: 2px solid var(--color-amber); outline-offset: 2px; border-radius: 4px; }
-  ::selection { background: rgb(255 179 60 / 0.35); }
+  ::selection { background: rgb(231 197 104 / 0.35); }
   button, [role="button"], a, select, summary { touch-action: manipulation; }
   dialog::backdrop { background: rgb(3 8 14 / 0.72); backdrop-filter: blur(3px); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; } }
