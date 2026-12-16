@@ -14,8 +14,8 @@ type Props = {
   /** Short label shown inside the trigger before the value, e.g. "Genre". */
   prefix?: string;
   placeholder?: string;
-  /** "field" matches form inputs, "filter" is the taller pill used for page filters. */
-  variant?: "field" | "filter";
+  /** "field" matches form inputs, "filter" is the taller pill used for page filters, "compact" fits table rows. */
+  variant?: "field" | "filter" | "compact";
   disabled?: boolean;
   className?: string;
   "aria-label"?: string;
@@ -97,7 +97,7 @@ export function Select({ value, onChange, options, id, prefix, placeholder = "Se
           "flex w-full min-w-0 items-center gap-1.5 border border-line text-left text-sm text-text transition-colors",
           "hover:border-amber/50 focus-visible:border-amber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/25",
           "disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-bad",
-          variant === "filter" ? "h-11 rounded-lg bg-surface px-3" : "h-10 rounded-md bg-surface-2 px-3",
+          variant === "filter" ? "h-11 rounded-lg bg-surface px-3" : variant === "compact" ? "h-9 rounded-md bg-surface-2 px-2.5" : "h-10 rounded-md bg-surface-2 px-3",
           open && "border-amber",
         )}>
         {prefix && <span className="shrink-0 text-muted">{prefix}:</span>}

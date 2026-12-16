@@ -7,6 +7,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Play, Plus, Check, RefreshCw } from "lucide-react";
 import { Skeleton } from "@/ui";
 import { api, errMsg, useMe } from "@/lib/client";
+import { LogoCrop } from "./home/Brand";
 import { PinDialog } from "./PinDialog";
 import { Player } from "./Player";
 import { ProfilePicker } from "./Profiles";
@@ -80,7 +81,7 @@ function Pairing({ onDone }: { onDone: () => void }) {
     <div ref={ref} className="grid min-h-dvh place-items-center p-8">
       <div className="grid w-full max-w-5xl items-center gap-12 md:grid-cols-[1fr_auto]">
         <div>
-          <p className="font-display text-6xl text-amber">IMAXX TV</p>
+          <LogoCrop part="full" height="190px" />
           <h1 className="mt-6 font-display text-7xl leading-none">Sign in with your phone</h1>
           <ol className="mt-8 grid gap-3 text-2xl text-muted"><li>1. Open <strong className="text-white">/activate</strong> on your phone or computer, or scan the code.</li><li>2. Sign in and enter the code shown here.</li><li>3. This TV signs in by itself.</li></ol>
           {err && <p role="alert" className="mt-6 text-lg text-bad">{err}</p>}
@@ -126,7 +127,7 @@ function TvHome() {
   return (
     <div ref={root} className="pb-16">
       <header className="flex items-center gap-8 px-12 py-6">
-        <span className="font-display text-5xl text-amber">IMAXX TV</span>
+        <span className="flex items-center gap-3"><LogoCrop part="icon" height="56px" /><span className="font-display text-5xl tracking-[0.07em]">IMAXX<span className="ml-2 text-amber">TV</span></span></span>
         <nav aria-label="TV menu" className="flex gap-2">{([["home", "Home"], ["new", "New and Top 10"], ["list", "My List"]] as const).map(([k, l]) => <button key={k} data-tv aria-current={tab === k} onClick={() => setTab(k)} className={`rounded-full px-6 py-2 text-xl ${tab === k ? "bg-white text-black" : "text-muted"}`}>{l}</button>)}</nav>
         <span className="ml-auto flex items-center gap-3 text-lg text-muted"><span className="grid size-9 place-items-center rounded-lg font-display text-black" style={{ background: profile?.color }}>{profile?.name[0]}</span>{profile?.name}{profile?.kids && <span className="rounded bg-ok px-2 text-sm font-bold text-black">KIDS</span>}
           <button data-tv onClick={async () => { await api.logout(); qc.clear(); location.reload(); }} className="rounded-full border border-line px-5 py-2 text-base">Sign out TV</button></span>
