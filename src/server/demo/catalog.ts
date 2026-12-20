@@ -193,7 +193,6 @@ export function titleDetail(id: string, v: Viewer): TitleDetail {
 }
 
 function trailerOf(t: Title): TitleDetail["trailer"] {
-  if (t.trailerYoutubeKey) return { youtubeKey: t.trailerYoutubeKey };
   const m = t.trailerMediaId ? store.get<MediaAsset>("media", t.trailerMediaId) : undefined;
   const r = m?.renditions.find((x) => x.label === "480p") ?? m?.renditions[0];
   return r ? { url: r.url } : undefined;

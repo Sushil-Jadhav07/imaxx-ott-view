@@ -11,9 +11,8 @@ next-env.d.ts
 .demo
 
 # environment files with real values
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example
 
 # logs and test output
 *.log
@@ -21,6 +20,11 @@ next-env.d.ts
 .playwright-cli
 test-results
 playwright-report
+
+# kept on this machine only, not part of the repository
+scripts/
+docs/
+AGENTS.md
 
 # OS / editor
 .DS_Store

@@ -53,8 +53,6 @@ export interface Title {
   artHue: number;
   artStyle: ArtStyle;
   trailerMediaId?: Id;
-  /** YouTube video key of the official trailer (from TMDB). Played in an embedded YouTube player. */
-  trailerYoutubeKey?: string;
   mediaId?: Id;
   introStartSec?: number;
   introEndSec?: number;
@@ -64,9 +62,6 @@ export interface Title {
   featured?: boolean;
   top10Rank?: number;
   popularity: number;
-  /** Where this title's artwork and metadata came from (set by the optional TMDB import). */
-  externalSource?: "tmdb";
-  externalId?: string;
   moderation?: { by: string; reason: string; at: Iso };
   createdAt: Iso;
   updatedAt: Iso;
@@ -333,7 +328,7 @@ export interface TitleDetail {
   nextUp?: { episodeId?: Id; label: string };
   myReview?: Review;
   rent?: { price?: number; hours: number };
-  trailer?: { url?: string; youtubeKey?: string };
+  trailer?: { url?: string };
   plans: { cheapest?: Plan };
 }
 export interface BillingOverview {

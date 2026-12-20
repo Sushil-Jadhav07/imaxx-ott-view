@@ -7,10 +7,11 @@ import { useEffect, useState } from "react";
 import { Badge, Button, buttonClass, ConfirmDialog, Dialog, EmptyState, ErrorState, Field, Input, Notice, Select, Skeleton, Switch, useToast } from "@/ui";
 import { LANGUAGES } from "@/contracts";
 import { api, errMsg, fmtDate, fmtDateTime, money, useMe } from "@/lib/client";
+import { REAL_AUTH } from "@/lib/flags";
 import { ProfilesManager } from "../Profiles";
 import { Card, PageHead } from "./AccountShell";
 
-function OverviewCard({ title, art, pos = "object-right", cta, href, children }: { title: string; art: string; pos?: string; cta: string; href: string; children: React.ReactNode }) {
+export function OverviewCard({ title, art, pos = "object-right", cta, href, children }: { title: string; art: string; pos?: string; cta: string; href: string; children: React.ReactNode }) {
   return (
     <section aria-label={title} className="relative isolate flex min-h-[250px] flex-col overflow-hidden rounded-xl border border-line bg-surface p-5 sm:p-6">
       <img src={art} alt="" loading="lazy" className={`absolute inset-0 -z-10 size-full object-cover ${pos}`} />
@@ -93,7 +94,7 @@ export function SettingsPage() {
   );
 }
 
-export const ProfilesPage = () => (<><PageHead title="Profiles" sub="Up to 5 profiles. Each one has its own list, history and recommendations." /><ProfilesManager /></>);
+export const ProfilesPage = () => (<><PageHead title="Profiles" sub={REAL_AUTH ? "Up to 5 profiles, each with its own age rating and language." : "Up to 5 profiles. Each one has its own list, history and recommendations."} /><ProfilesManager /></>);
 export const ParentalPage = () => (<><PageHead title="Parental controls" sub="Set age limits, PINs, blocked titles and daily screen time. Kids restrictions apply to browsing, search, direct links and playback." /><ProfilesManager parental /></>);
 
 const kindIcon = { web: Laptop, tv: Tv, mobile: Smartphone } as const;

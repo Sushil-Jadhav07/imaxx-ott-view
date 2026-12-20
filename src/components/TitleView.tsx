@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Badge, Button, buttonClass, Dialog, EmptyState, ErrorState, Field, Notice, Select, Skeleton, Textarea, useToast } from "@/ui";
 import { ApiClientError } from "@/api-client";
 import { ageText, api, errMsg, fmtDate, getNetwork, mins, money, timeLeft, useMe } from "@/lib/client";
+import { REAL_AUTH } from "@/lib/flags";
 import { PinDialog } from "./PinDialog";
 import { HRail, PosterTile, SafeImg, WRAP } from "./home/parts";
 import { RemindButton, SaveButton } from "./TitleCard";
@@ -68,6 +69,8 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
             <div className="mt-6 flex flex-wrap items-center gap-3" data-testid="actions">
               {t.comingSoon ? (
                 <><RemindButton card={d.card} variant="solid" next={`/title/${t.id}`} />{t.releaseDate && <span className="text-sm text-muted">Releases {fmtDate(t.releaseDate)}</span>}</>
+              ) : REAL_AUTH ? (
+                <p role="status" data-testid="watch-soon" className="rounded-md border border-amber/40 bg-amber/10 px-4 py-3 text-sm text-amber">Watching is coming soon.</p>
               ) : a.allowed ? (
                 <Link href={playHref} data-testid="play-link" className={buttonClass("primary", "lg", "min-w-40")}><Play className="size-5 fill-current" aria-hidden />{a.action === "resume" ? "Resume" : "Play"}{isSeries && d.nextUp ? <span className="text-xs font-medium opacity-80">{d.nextUp.label.split(" ")[0]}</span> : null}</Link>
               ) : a.action === "login" ? (
@@ -82,13 +85,13 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
               ) : a.action === "pin" ? (
                 <Button size="lg" onClick={() => setPin(true)}><Lock className="size-5" aria-hidden />Enter PIN to watch</Button>
               ) : null}
-              {(t.trailerMediaId || t.trailerYoutubeKey) && <Button variant="outline" size="lg" className="bg-black/30 backdrop-blur-sm" onClick={() => setTrailer(true)}><Clapperboard className="size-5" aria-hidden />Trailer</Button>}
-              {signedIn && !t.comingSoon && <MyListButton card={d.card} inList={d.inWatchlist} />}
-              {a.allowed && t.downloadable && <Button variant="secondary" size="lg" loading={dl.isPending} onClick={() => dl.mutate()}><Download className="size-5" aria-hidden />Download</Button>}
+              {t.trailerMediaId && <Button variant="outline" size="lg" className="bg-black/30 backdrop-blur-sm" onClick={() => setTrailer(true)}><Clapperboard className="size-5" aria-hidden />Trailer</Button>}
+              {signedIn && !t.comingSoon && !REAL_AUTH && <MyListButton card={d.card} inList={d.inWatchlist} />}
+              {a.allowed && t.downloadable && !REAL_AUTH && <Button variant="secondary" size="lg" loading={dl.isPending} onClick={() => dl.mutate()}><Download className="size-5" aria-hidden />Download</Button>}
             </div>
-            {!a.allowed && a.reason && a.action !== "login" && <Notice tone={a.action === "blocked" || a.action === "limit" ? "bad" : "info"} className="mt-4 max-w-xl" title={a.action === "blocked" ? "Cannot play on this profile" : undefined}>{a.reason}</Notice>}
+            {!REAL_AUTH && !a.allowed && a.reason && a.action !== "login" && <Notice tone={a.action === "blocked" || a.action === "limit" ? "bad" : "info"} className="mt-4 max-w-xl" title={a.action === "blocked" ? "Cannot play on this profile" : undefined}>{a.reason}</Notice>}
             {left !== undefined && <p data-testid="rental-countdown" className="mt-3 inline-flex items-center gap-2 text-sm text-amber"><Timer className="size-4" aria-hidden />Rental: {timeLeft(left)}</p>}
-            {d.progress && !d.progress.completed && a.allowed && <p className="mt-2 text-xs text-dim">You stopped at {Math.floor(d.progress.positionSec / 60)}:{String(Math.floor(d.progress.positionSec % 60)).padStart(2, "0")}.</p>}
+            {!REAL_AUTH && d.progress && !d.progress.completed && a.allowed && <p className="mt-2 text-xs text-dim">You stopped at {Math.floor(d.progress.positionSec / 60)}:{String(Math.floor(d.progress.positionSec % 60)).padStart(2, "0")}.</p>}
           </div>
         </div>
       </div>
@@ -122,14 +125,14 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
                   const pct = here ? Math.min(100, Math.round((d.progress!.positionSec / Math.max(1, e.durationMin * 60)) * 100)) : 0;
                   return (
                     <li key={e.id}>
-                      <Link href={a.allowed ? `/watch/${t.id}?ep=${e.id}` : "#"} aria-disabled={!a.allowed} className={`group grid grid-cols-[112px_1fr] items-center gap-3 overflow-hidden rounded-xl border border-line bg-surface p-2 transition sm:grid-cols-[200px_1fr_auto] sm:gap-5 sm:p-2.5 ${a.allowed ? "hover:border-amber/60" : "pointer-events-none opacity-60"}`}>
+                      <Link href={a.allowed && !REAL_AUTH ? `/watch/${t.id}?ep=${e.id}` : "#"} aria-disabled={!a.allowed || REAL_AUTH} tabIndex={REAL_AUTH ? -1 : undefined} className={`group grid grid-cols-[112px_1fr] items-center gap-3 overflow-hidden rounded-xl border border-line bg-surface p-2 transition sm:grid-cols-[200px_1fr_auto] sm:gap-5 sm:p-2.5 ${REAL_AUTH ? "pointer-events-none" : a.allowed ? "hover:border-amber/60" : "pointer-events-none opacity-60"}`}>
                         <span className="relative block aspect-video overflow-hidden rounded-lg bg-surface-3"><SafeImg src={t.backdrop} className="size-full" /><span aria-hidden className="absolute inset-0 grid place-items-center bg-black/25 opacity-0 transition group-hover:opacity-100"><Play className="size-7 fill-current text-amber" /></span></span>
                         <span className="min-w-0">
                           <span className="flex items-baseline gap-2"><span className="font-display text-xl text-amber">E{e.number}</span><span className="truncate font-semibold">{e.name}</span><span className="shrink-0 text-sm text-dim">{e.durationMin}m</span></span>
                           <span className="mt-1 line-clamp-2 text-sm text-muted">{e.synopsis}</span>
                           {here && <span className="mt-2 flex items-center gap-3 text-xs text-muted"><span className="h-1 max-w-sm flex-1 overflow-hidden rounded-full bg-text/15"><span className="block h-full bg-amber" style={{ width: `${pct}%` }} /></span>{Math.max(0, e.durationMin - Math.round(d.progress!.positionSec / 60))}m left</span>}
                         </span>
-                        <span className={`${here ? "col-span-2 sm:col-span-1" : "hidden sm:inline-flex"} ${buttonClass(here ? "primary" : "outline", "md", "min-w-28 justify-self-end")}`}>{done ? <Check className="size-4" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}{here ? "Resume" : done ? "Watched" : "Play"}</span>
+                        <span hidden={REAL_AUTH} className={`${REAL_AUTH ? "!hidden" : here ? "col-span-2 sm:col-span-1" : "hidden sm:inline-flex"} ${buttonClass(here ? "primary" : "outline", "md", "min-w-28 justify-self-end")}`}>{done ? <Check className="size-4" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}{here ? "Resume" : done ? "Watched" : "Play"}</span>
                       </Link>
                     </li>
                   );
@@ -147,14 +150,14 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
                 <div key={k}><dt className="text-dim">{k}</dt><dd className="mt-0.5">{v}</dd></div>) : null)}
             </dl>
             <div className="mt-8"><CastCrew t={t} /></div>
-            {signedIn && <button onClick={() => setReport(true)} className="mt-6 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><Flag className="size-4" aria-hidden />Report this title</button>}
+            {signedIn && !REAL_AUTH && <button onClick={() => setReport(true)} className="mt-6 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><Flag className="size-4" aria-hidden />Report this title</button>}
           </section>
         )}
       </div>
-      <div className={`${WRAP} border-t border-line-soft py-10`}><Reviews d={d} signedIn={signedIn} kids={kids} /></div>
+      <div className={`${WRAP} border-t border-line-soft py-10`}>{REAL_AUTH ? <p className="text-sm text-muted">Ratings and reviews are coming soon.</p> : <Reviews d={d} signedIn={signedIn} kids={kids} />}</div>
 
       <PinDialog open={pin} scope="title" onClose={() => setPin(false)} onVerified={() => { setPin(false); qc.invalidateQueries({ queryKey: ["title", t.id] }); toast("PIN accepted"); }} title="Restricted title" description="Enter the profile PIN to watch this title." />
-      <TrailerDialog open={trailer} onClose={() => setTrailer(false)} src={d.trailer?.url} youtubeKey={d.trailer?.youtubeKey} name={t.name} />
+      <TrailerDialog open={trailer} onClose={() => setTrailer(false)} src={d.trailer?.url} name={t.name} />
       <ReportDialog open={report} onClose={() => setReport(false)} targetKind="title" targetId={t.id} />
     </article>
   );
@@ -176,11 +179,10 @@ function CastCrew({ t }: { t: TitleDetail["title"] }) {
   );
 }
 
-function TrailerDialog({ open, onClose, src, youtubeKey, name }: { open: boolean; onClose: () => void; src?: string; youtubeKey?: string; name: string }) {
+function TrailerDialog({ open, onClose, src, name }: { open: boolean; onClose: () => void; src?: string; name: string }) {
   return (
-    <Dialog open={open} onClose={onClose} title={`${name}: trailer`} description={youtubeKey ? "Official trailer, played by YouTube." : "Demo trailer: a short generated clip."} className="w-[min(52rem,calc(100vw-2rem))]">
-      {open && (youtubeKey ? <iframe title={`${name} trailer`} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtubeKey)}?autoplay=1&rel=0`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="aspect-video w-full rounded-lg bg-black" />
-        : src ? <video src={src} controls autoPlay playsInline className="aspect-video w-full rounded-lg bg-black" /> : <p className="text-muted">No trailer for this title.</p>)}
+    <Dialog open={open} onClose={onClose} title={`${name}: trailer`} description="Demo trailer: a short generated clip." className="w-[min(52rem,calc(100vw-2rem))]">
+      {open && (src ? <video src={src} controls autoPlay playsInline className="aspect-video w-full rounded-lg bg-black" /> : <p className="text-muted">No trailer for this title.</p>)}
     </Dialog>
   );
 }

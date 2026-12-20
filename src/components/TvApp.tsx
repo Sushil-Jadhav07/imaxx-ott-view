@@ -7,6 +7,8 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Play, Plus, Check, RefreshCw } from "lucide-react";
 import { Skeleton } from "@/ui";
 import { api, errMsg, useMe } from "@/lib/client";
+import { REAL_AUTH } from "@/lib/flags";
+import { DemoCatalogueBanner } from "./real/DemoCatalogueBanner";
 import { LogoCrop } from "./home/Brand";
 import { PinDialog } from "./PinDialog";
 import { Player } from "./Player";
@@ -50,6 +52,7 @@ function Shell() {
   const qc = useQueryClient();
   return (
     <div className="tv-root min-h-dvh bg-bg text-white" data-testid="tv-app">
+      {REAL_AUTH && <DemoCatalogueBanner />}
       {loading ? <div className="p-16"><Skeleton className="h-16 w-96" /></div>
         : !signedIn ? <Pairing onDone={() => qc.invalidateQueries()} />
         : !me?.activeProfileId ? <ProfilePicker tv onPicked={() => qc.invalidateQueries()} />
@@ -59,19 +62,23 @@ function Shell() {
 }
 
 function Pairing({ onDone }: { onDone: () => void }) {
-  const [pair, setPair] = useState<{ id: string; code: string; expiresAt: string; ttlSec: number } | null>(null);
+  const [pair, setPair] = useState<{ id: string; code: string; expiresAt: string; ttlSec: number; qrPayload?: string; pollSec?: number } | null>(null);
   const [status, setStatus] = useState<"pending" | "approved" | "expired" | "consumed">("pending");
   const [left, setLeft] = useState(0); const [qr, setQr] = useState(""); const [err, setErr] = useState("");
   const create = useCallback(async () => {
     setErr(""); setStatus("pending");
-    try { const p = await api.tvCreatePairing(); setPair(p); setLeft(p.ttlSec); setQr(await QRCode.toDataURL(`${location.origin}/activate?code=${p.code}`, { margin: 1, width: 280, color: { dark: "#070e18", light: "#ffffff" } })); } catch (e) { setErr(errMsg(e)); }
+    try { const p = await api.tvCreatePairing(); setPair(p); setLeft(p.ttlSec); setQr(await QRCode.toDataURL(p.qrPayload ?? `${location.origin}/activate?code=${p.code}`, { margin: 1, width: 280, color: { dark: "#070e18", light: "#ffffff" } })); } catch (e) { setErr(errMsg(e)); }
   }, []);
   useEffect(() => { create(); }, [create]);
   useEffect(() => {
     if (!pair || status !== "pending") return;
+    let busy = false; // never two polls at once: the real API hands the tokens over only once
     const t = setInterval(async () => {
-      try { const r = await api.tvPoll(pair.id); if (r.status === "approved") { setStatus("approved"); onDone(); } else if (r.status === "expired") setStatus("expired"); else setLeft(r.secondsLeft ?? 0); } catch (e) { setErr(errMsg(e)); }
-    }, 2000);
+      if (busy) return;
+      busy = true;
+      try { const r = await api.tvPoll(pair.id); setErr(""); if (r.status === "approved") { setStatus("approved"); onDone(); } else if (r.status === "expired") setStatus("expired"); else if (r.secondsLeft !== undefined) setLeft(r.secondsLeft); } catch (e) { setErr(errMsg(e)); }
+      finally { busy = false; }
+    }, (pair.pollSec ?? 2) * 1000);
     return () => clearInterval(t);
   }, [pair, status, onDone]);
   useEffect(() => { if (status !== "pending") return; const t = setInterval(() => setLeft((l) => Math.max(0, l - 1)), 1000); return () => clearInterval(t); }, [status]);
@@ -91,7 +98,7 @@ function Pairing({ onDone }: { onDone: () => void }) {
             {qr && <img src={qr} alt={`QR code that opens the activation page for code ${pair.code}`} className="size-56 rounded-xl bg-white p-2" />}
             <p className="font-display text-7xl tracking-widest" data-testid="tv-code" aria-label={`Your code is ${pair.code.split("").join(" ")}`}>{pair.code}</p>
             <p className="text-lg text-muted" data-testid="tv-ttl" aria-live="off">Expires in {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>
-            <button data-tv onClick={async () => { await api.tvExpire(pair.id); }} className="rounded-lg border border-line px-4 py-2 text-sm text-dim hover:text-white" title="Demo tool">Expire this code now (demo)</button>
+            {!REAL_AUTH && <button data-tv onClick={async () => { await api.tvExpire(pair.id); }} className="rounded-lg border border-line px-4 py-2 text-sm text-dim hover:text-white" title="Demo tool">Expire this code now (demo)</button>}
           </> : status === "approved" ? <p className="font-display text-5xl text-ok" role="status">Approved. Signing in…</p>
             : <>
               <p className="font-display text-5xl text-bad" role="alert" data-testid="tv-expired">Code expired</p><p className="max-w-xs text-center text-lg text-muted">For your security codes only last {pair ? Math.round(pair.ttlSec / 60) : 2} minutes. Get a new one to continue.</p>
@@ -112,7 +119,7 @@ function TvHome() {
   const [msg, setMsg] = useState("");
   const [pin, setPin] = useState<{ titleId: string; episodeId?: string } | null>(null);
   const home = useQuery({ queryKey: ["home", me?.activeProfileId], queryFn: api.getHome });
-  const wl = useQuery({ queryKey: ["watchlist", profile?.id], queryFn: api.getWatchlist, enabled: tab === "list" });
+  const wl = useQuery({ queryKey: ["watchlist", profile?.id], queryFn: api.getWatchlist, enabled: tab === "list" && !REAL_AUTH });
   useSpatialNav(root, !!src || !!sel && false);
   useEffect(() => { if (!src) root.current?.querySelector<HTMLElement>("[data-tv]")?.focus(); }, [src, tab, home.isSuccess]);
   const play = useMutation({
@@ -137,9 +144,9 @@ function TvHome() {
         <section className="relative mx-12 mb-8 overflow-hidden rounded-3xl" aria-label="Featured">
           <img src={hero.image ?? hero.title.backdrop} alt="" className="h-[26rem] w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/60 to-transparent" />
           <div className="absolute inset-y-0 left-0 grid max-w-xl content-center gap-3 p-10"><h2 className="font-display text-7xl leading-none">{hero.title.name}</h2><p className="text-xl text-muted">{hero.title.tagline}</p>
-            <div className="flex gap-3"><button data-tv onClick={() => play.mutate({ titleId: hero.title!.id })} className="inline-flex items-center gap-2 rounded-xl bg-amber px-8 py-3 text-2xl font-semibold text-black"><Play className="size-6 fill-black" aria-hidden />Play</button><button data-tv onClick={() => setSel(hero.title!)} className="rounded-xl bg-white/15 px-8 py-3 text-2xl">More info</button></div></div>
+            <div className="flex gap-3">{!REAL_AUTH && <button data-tv onClick={() => play.mutate({ titleId: hero.title!.id })} className="inline-flex items-center gap-2 rounded-xl bg-amber px-8 py-3 text-2xl font-semibold text-black"><Play className="size-6 fill-black" aria-hidden />Play</button>}<button data-tv onClick={() => setSel(hero.title!)} className="rounded-xl bg-white/15 px-8 py-3 text-2xl">More info</button></div></div>
         </section>)}
-      {home.isLoading || (tab === "list" && wl.isLoading) ? <div className="px-12"><Skeleton className="h-64" /></div> : home.error ? <p className="px-12 text-bad">{errMsg(home.error)}</p> : rows.length === 0 || (tab === "list" && !wl.data?.items.length) ? <p className="px-12 text-2xl text-muted">{tab === "list" ? "Your list is empty. Save titles from the details screen." : "Nothing here yet."}</p> : rows.map((r) => (
+      {REAL_AUTH && tab === "list" ? <p role="status" className="px-12 text-2xl text-muted">My List is coming soon.</p> : home.isLoading || (tab === "list" && wl.isLoading) ? <div className="px-12"><Skeleton className="h-64" /></div> : home.error ? <p className="px-12 text-bad">{errMsg(home.error)}</p> : rows.length === 0 || (tab === "list" && !wl.data?.items.length) ? <p className="px-12 text-2xl text-muted">{tab === "list" ? "Your list is empty. Save titles from the details screen." : "Nothing here yet."}</p> : rows.map((r) => (
         <section key={r.id} aria-label={r.title} className="mb-8"><h2 className="mb-3 px-12 text-3xl font-semibold">{r.title}</h2>
           <ul className="scrollbar-none flex gap-5 overflow-x-auto px-12 py-3">{r.items.map((c) => <li key={c.id} className="shrink-0"><button data-tv onClick={() => setSel(c)} aria-label={c.name} className="relative block w-48 overflow-hidden rounded-xl bg-surface"><img src={c.poster} alt="" className="aspect-[2/3] w-full object-cover" />{!!c.progressPct && <span className="absolute inset-x-0 bottom-0 h-1.5 bg-black/60"><span className="block h-full bg-amber" style={{ width: `${c.progressPct}%` }} /></span>}</button></li>)}</ul></section>))}
       {sel && <TvDetail card={sel} onClose={() => setSel(null)} onPlay={(episodeId) => play.mutate({ titleId: sel.id, episodeId })} busy={play.isPending} msg={msg} />}
@@ -160,7 +167,11 @@ function TvDetail({ card, onClose, onPlay, busy, msg }: { card: TitleCard; onClo
         <img src={card.poster} alt="" className="w-64 rounded-xl" />
         <div className="grid content-start gap-4"><h2 className="font-display text-6xl leading-none">{card.name}</h2>
           <p className="text-lg text-muted">{card.year} · {card.ageRating === 0 ? "U" : `${card.ageRating}+`} · {card.genres.join(", ")}</p><p className="max-w-prose text-xl">{d?.title.synopsis ?? card.tagline}</p>
-          {q.isLoading ? <Skeleton className="h-14 w-64" /> : a && (
+          {q.isLoading ? <Skeleton className="h-14 w-64" /> : REAL_AUTH && d ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p role="status" className="rounded-xl border border-amber/40 bg-amber/10 p-4 text-lg">Watching is coming soon.</p>
+              <button data-tv onClick={onClose} className="rounded-xl bg-white/15 px-6 py-3 text-2xl">Back</button></div>
+          ) : a && (
             <div className="flex flex-wrap gap-3">
               {a.allowed ? <button data-tv disabled={busy} onClick={() => onPlay(d!.nextUp?.episodeId)} className="inline-flex items-center gap-2 rounded-xl bg-amber px-8 py-3 text-2xl font-semibold text-black"><Play className="size-6 fill-black" aria-hidden />{d!.progress && d!.progress.positionSec > 10 ? "Resume" : "Play"}{d!.nextUp?.label ? ` ${d!.nextUp.label}` : ""}</button>
                 : <p role="status" className="max-w-md rounded-xl border border-amber/40 bg-amber/10 p-4 text-lg"><strong>{a.reason}</strong><br />Finish this on your phone or computer: open <strong>/title/{card.id}</strong>.</p>}

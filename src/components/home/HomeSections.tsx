@@ -27,7 +27,7 @@ export function InviteBanner({ promo, signedIn }: { promo?: Promo; signedIn: boo
   );
 }
 
-/** Coming Soon: three wide TMDB-backed cards with the release date and the existing reminder action. */
+/** Coming Soon: three wide artwork cards with the release date and the existing reminder action. */
 export function ComingSoonRow({ id, title, items, link }: { id: string; title: string; items: TitleCard[]; link?: string }) {
   const list = items.filter((c) => c.comingSoon).sort((a, b) => (a.releaseDate ?? "9999").localeCompare(b.releaseDate ?? "9999")).slice(0, 6);
   if (!list.length) return null;

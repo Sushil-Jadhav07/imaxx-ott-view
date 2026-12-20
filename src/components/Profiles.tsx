@@ -3,12 +3,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { LANGUAGES, ProfileInput, type Profile } from "@/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, Pencil, Plus, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Badge, Button, Dialog, Field, Input, Notice, Select, Skeleton, Switch, useToast } from "@/ui";
-import { api, errCode, errMsg, useMe } from "@/lib/client";
+import { api, errCode, errMsg, needsPin, useMe } from "@/lib/client";
+import { REAL_AUTH } from "@/lib/flags";
 import { PinDialog } from "./PinDialog";
+import { RealProfileEditor } from "./real/RealProfileEditor";
 
 const COLORS = ["#FFB33C", "#3CC7FF", "#7DD87F", "#FF7A8A", "#B28CFF", "#FF9F5A"];
 const Avatar = ({ p, size = 96 }: { p: Pick<Profile, "name" | "color" | "kids">; size?: number }) => (
@@ -26,9 +29,14 @@ export function ProfilePicker({ onPicked, tv }: { onPicked?: () => void; tv?: bo
   const pick = useMutation({
     mutationFn: ({ id, pin }: { id: string; pin?: string }) => api.selectProfile(id, pin),
     onSuccess: async () => { setPinFor(null); await qc.invalidateQueries(); if (onPicked) onPicked(); else { router.replace(next); router.refresh(); } },
-    onError: (e) => { if (errCode(e) === "pin_invalid") setErr(errMsg(e)); else toast(errMsg(e), "bad"); },
+    onError: (e, v) => {
+      const code = errCode(e);
+      if (code === "pin_invalid" || code === "PIN_INVALID" || (pinFor && code === "RATE_LIMITED")) { setErr(errMsg(e)); setPin(""); }
+      else if (code === "PROFILE_LOCKED") setPinFor(me?.profiles.find((p) => p.id === v.id) ?? null);
+      else toast(errMsg(e), "bad");
+    },
   });
-  useEffect(() => { const want = sp.get("pick"); if (want && me) { const p = me.profiles.find((x) => x.id === want); if (p?.pinLocked) setPinFor(p); } }, [sp, me]);
+  useEffect(() => { const want = sp.get("pick"); if (want && me) { const p = me.profiles.find((x) => x.id === want); if (p && needsPin(me, p)) setPinFor(p); } }, [sp, me]);
   if (loading || !me) return <div className="flex justify-center gap-6 p-12">{[0, 1, 2].map((i) => <Skeleton key={i} className="size-28" />)}</div>;
   return (
     <div className={`mx-auto grid max-w-3xl place-items-center gap-8 px-4 py-12 text-center ${tv ? "min-h-dvh content-center" : ""}`}>
@@ -36,7 +44,7 @@ export function ProfilePicker({ onPicked, tv }: { onPicked?: () => void; tv?: bo
       <ul className="flex flex-wrap justify-center gap-6">
         {me.profiles.map((p) => (
           <li key={p.id}>
-            <button data-tv data-testid={`profile-${p.name}`} onClick={() => { setErr(""); setPin(""); if (p.pinLocked && p.id !== me.activeProfileId) setPinFor(p); else pick.mutate({ id: p.id }); }}
+            <button data-tv data-testid={`profile-${p.name}`} onClick={() => { setErr(""); setPin(""); if (needsPin(me, p)) setPinFor(p); else pick.mutate({ id: p.id }); }}
               className="group grid justify-items-center gap-2 rounded-2xl p-2 outline-offset-4 transition hover:bg-white/5 focus-visible:bg-white/8">
               <Avatar p={p} size={tv ? 140 : 104} />
               <span className="flex items-center gap-1 text-base font-medium group-hover:text-amber">{p.name}{p.pinLocked && <Lock className="size-3.5 text-muted" aria-label="PIN protected" />}</span>
@@ -46,12 +54,13 @@ export function ProfilePicker({ onPicked, tv }: { onPicked?: () => void; tv?: bo
         ))}
       </ul>
       {!tv && <Button variant="secondary" onClick={() => router.push("/account/profiles")}>Manage profiles</Button>}
-      <Dialog open={!!pinFor} onClose={() => setPinFor(null)} title={`Enter PIN for ${pinFor?.name ?? ""}`} description="This profile is locked. Demo: Meera's PIN is 1234."
+      <Dialog open={!!pinFor} onClose={() => setPinFor(null)} title={`Enter PIN for ${pinFor?.name ?? ""}`} description={REAL_AUTH ? "This profile is locked. Enter your account's parental PIN." : "This profile is locked. Demo: Meera's PIN is 1234."}
         footer={<><Button variant="ghost" onClick={() => setPinFor(null)}>Cancel</Button><Button loading={pick.isPending} onClick={() => pinFor && pick.mutate({ id: pinFor.id, pin })}>Unlock</Button></>}>
         <form onSubmit={(e) => { e.preventDefault(); pinFor && pick.mutate({ id: pinFor.id, pin }); }}>
           <Field label="4-digit PIN" error={err}>{(p) => <Input {...p} type="password" inputMode="numeric" maxLength={4} autoFocus value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} className="text-center text-2xl tracking-[0.6em]" />}</Field>
         </form>
       </Dialog>
+      {REAL_AUTH && !tv && me.profiles.some((p) => p.pinLocked) && <Link href="/account/parental" className="text-sm text-amber underline">Forgot the PIN?</Link>}
     </div>
   );
 }
@@ -112,22 +121,23 @@ export function ProfilesManager({ parental }: { parental?: boolean }) {
     <div className="grid gap-4">
       <ul className="grid gap-3 sm:grid-cols-2">
         {me.profiles.map((p) => <li key={p.id}><ProfileRow p={p} parental={parental} onEdit={() => { setEditing(p); setOpen(true); }} /></li>)}
-        {me.profiles.length < 5 && <li><button onClick={() => { setEditing(undefined); setOpen(true); }} className="flex h-full min-h-24 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line text-muted hover:border-amber hover:text-white"><Plus className="size-5" />Add profile</button></li>}
+        {me.profiles.length < (me.real?.maxProfiles ?? 5) && <li><button onClick={() => { setEditing(undefined); setOpen(true); }} className="flex h-full min-h-24 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line text-muted hover:border-amber hover:text-white"><Plus className="size-5" />Add profile</button></li>}
       </ul>
-      <ProfileEditor profile={editing} open={open} onClose={() => setOpen(false)} parental={parental} />
+      {REAL_AUTH ? <RealProfileEditor profile={editing} open={open} onClose={() => setOpen(false)} />
+        : <ProfileEditor profile={editing} open={open} onClose={() => setOpen(false)} parental={parental} />}
     </div>
   );
 }
 
 function ProfileRow({ p, onEdit, parental }: { p: Profile; onEdit: () => void; parental?: boolean }) {
-  const act = useQuery({ queryKey: ["activity", p.id], queryFn: () => api.getProfileActivity(p.id), enabled: !!parental });
+  const act = useQuery({ queryKey: ["activity", p.id], queryFn: () => api.getProfileActivity(p.id), enabled: !!parental && !REAL_AUTH });
   const max = Math.max(1, ...(act.data?.days.map((d) => d.minutes) ?? [1]));
   return (
     <div className="grid gap-3 rounded-xl border border-line bg-surface p-4">
       <div className="flex items-center gap-3">
         <Avatar p={p} size={48} />
         <div className="min-w-0 flex-1"><p className="truncate font-semibold">{p.name}</p>
-          <p className="flex flex-wrap gap-1.5 pt-1">{p.kids && <Badge tone="ok">Kids</Badge>}<Badge>Up to {p.maxAge === 0 ? "U" : p.maxAge + "+"}</Badge>{p.pin && <Badge tone="amber"><Lock className="size-3" />PIN{p.pinLocked ? " lock" : ""}</Badge>}{p.dailyLimitMin ? <Badge tone="info">{p.dailyLimitMin} min/day</Badge> : null}{p.blockedTitleIds.length ? <Badge tone="warn">{p.blockedTitleIds.length} blocked</Badge> : null}</p></div>
+          <p className="flex flex-wrap gap-1.5 pt-1">{p.kids && <Badge tone="ok">Kids</Badge>}<Badge>Up to {p.maxAge === 0 ? "U" : p.maxAge + "+"}</Badge>{(p.pin || (REAL_AUTH && p.pinLocked)) && <Badge tone="amber"><Lock className="size-3" />PIN{p.pinLocked ? " lock" : ""}</Badge>}{p.dailyLimitMin ? <Badge tone="info">{p.dailyLimitMin} min/day</Badge> : null}{p.blockedTitleIds.length ? <Badge tone="warn">{p.blockedTitleIds.length} blocked</Badge> : null}</p></div>
         <Button variant="secondary" size="sm" onClick={onEdit}>{parental ? <ShieldCheck className="size-4" /> : <Pencil className="size-4" />}{parental ? "Controls" : "Edit"}</Button>
       </div>
       {parental && act.data && (

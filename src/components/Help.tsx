@@ -8,6 +8,7 @@ import { useId, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Badge, Button, buttonClass, EmptyState, ErrorState, Field, Input, Notice, Select, Skeleton, Textarea, useToast } from "@/ui";
 import { api, errMsg, fmtDateTime, useMe } from "@/lib/client";
+import { REAL_AUTH } from "@/lib/flags";
 
 /** Accordion row built from divs: a button toggles a region, so open/close can animate and match the app styling. */
 function FaqItem({ q, a }: { q: string; a: string }) {
@@ -33,7 +34,7 @@ export function Help() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <h1 className="font-display text-5xl sm:text-6xl">Help centre</h1>
-      <p className="mt-1 text-muted">Answers first. If they do not help, ask the assistant or raise a ticket.</p>
+      <p className="mt-1 text-muted">{REAL_AUTH ? "Answers to common questions about the demo." : "Answers first. If they do not help, ask the assistant or raise a ticket."}</p>
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_22rem]">
         <section aria-labelledby="faq-h">
           <h2 id="faq-h" className="mb-3 font-semibold">Frequently asked questions</h2>
@@ -43,12 +44,12 @@ export function Help() {
               <FaqItem key={f.q} q={f.q} a={f.a} />))}</div>)}
         </section>
         <aside className="grid content-start gap-4">
-          {signedIn ? <Chat /> : <Notice tone="info" title="Sign in for chat and tickets"><Link href="/login?next=/help" className="text-amber underline">Sign in</Link> to talk to the assistant or raise a ticket.</Notice>}
+          {REAL_AUTH ? <Notice tone="info" title="Chat and tickets are coming soon">They are not available yet.</Notice> : signedIn ? <Chat /> : <Notice tone="info" title="Sign in for chat and tickets"><Link href="/login?next=/help" className="text-amber underline">Sign in</Link> to talk to the assistant or raise a ticket.</Notice>}
           {wa ? <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md", "justify-center")}><MessageCircle className="size-4" aria-hidden />Chat on WhatsApp</a>
             : <p className="text-xs text-dim">WhatsApp support is off in this demo because no support number is configured (IMAXX_SUPPORT_WHATSAPP). The in-app assistant works the same way.</p>}
         </aside>
       </div>
-      {signedIn && <Tickets />}
+      {signedIn && !REAL_AUTH && <Tickets />}
     </div>
   );
 }

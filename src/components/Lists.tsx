@@ -6,6 +6,7 @@ import { useState } from "react";
 import { buttonClass, EmptyState, ErrorState, Skeleton } from "@/ui";
 import type { HistoryRow } from "@/api-client";
 import { api, errMsg, fmtDate, mins, useMe } from "@/lib/client";
+import { REAL_AUTH } from "@/lib/flags";
 import { PageBand, PillTabs, SafeImg, WRAP } from "./home/parts";
 import { RequireAuth } from "./Guard";
 import { PosterCard, RemindButton } from "./TitleCard";
@@ -85,7 +86,7 @@ export function ComingSoon() {
   return (
     <div className="mx-auto max-w-[1500px] px-4 py-8 sm:px-6 lg:px-10">
       <h1 className="font-display text-5xl sm:text-6xl">Coming soon</h1>
-      <p className="mt-1 text-sm text-muted">Tap Remind me and the reminder appears in your notifications. Demo: no push is sent.</p>
+      <p className="mt-1 text-sm text-muted">{REAL_AUTH ? "Upcoming titles in the demo catalogue. Reminders are coming soon." : "Tap Remind me and the reminder appears in your notifications. Demo: no push is sent."}</p>
       {q.isLoading ? <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48" />)}</div>
         : q.error ? <div className="mt-6"><ErrorState message={errMsg(q.error)} onRetry={() => q.refetch()} /></div>
         : !q.data?.length ? <div className="mt-6"><EmptyState icon={<Bell className="size-8" />} title="No upcoming releases">Check back soon.</EmptyState></div>

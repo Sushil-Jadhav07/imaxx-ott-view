@@ -14,6 +14,13 @@ export function useMe() {
   return { ...q, me, profile, loading: q.isLoading, signedIn: !!me };
 }
 
+/** Whether opening this profile must ask for a PIN first. */
+export function needsPin(me: Extract<MeResponse, { signedIn: true }>, p: { id: string; pinLocked: boolean }) {
+  // Real API: `requiresPin` says so (an unlocked profile stays open on this device for 12 hours).
+  if (me.real) return !!me.real.profiles.find((x) => x.id === p.id)?.requiresPin;
+  return p.pinLocked && p.id !== me.activeProfileId;
+}
+
 export const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 export const mins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`);
 export const ageText = (a: number) => (a === 0 ? "U" : `${a}+`);

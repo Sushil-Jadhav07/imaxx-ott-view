@@ -52,7 +52,7 @@ export function HRail({ id, title, link, variant = "", children, count }: { id: 
   );
 }
 
-/** 2:3 TMDB poster with title and year/language. Keeps My List (SaveButton), progress and Soon/Rent badges. */
+/** 2:3 poster with title and year/language. Keeps My List (SaveButton), progress and Soon/Rent badges. */
 export function PosterTile({ card }: { card: TitleCard }) {
   return (
     <li>

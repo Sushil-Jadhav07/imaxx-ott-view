@@ -8,7 +8,7 @@ export class ApiClientError extends Error {
   }
 }
 
-export interface ClientOptions { baseUrl?: string; fetcher?: typeof fetch }
+export interface ClientOptions { baseUrl?: string; fetcher?: typeof fetch; credentials?: RequestCredentials }
 
 export function makeRequester(opts: ClientOptions = {}) {
   const base = (opts.baseUrl ?? "") + "/api/demo";
@@ -16,7 +16,7 @@ export function makeRequester(opts: ClientOptions = {}) {
     let res: Response;
     try {
       res = await (opts.fetcher ?? fetch)(`${base}/${path}`, {
-        method, credentials: "include", headers: body instanceof FormData || body === undefined ? undefined : { "content-type": "application/json" },
+        method, credentials: opts.credentials ?? "include", headers: body instanceof FormData || body === undefined ? undefined : { "content-type": "application/json" },
         body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
       });
     } catch {

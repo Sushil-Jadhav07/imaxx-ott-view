@@ -1,7 +1,5 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { api } from "@/lib/client";
 import { LogoCrop } from "./Brand";
 import { WRAP } from "./parts";
 
@@ -12,7 +10,6 @@ const GROUPS: { title: string; links: [string, string][] }[] = [
 ];
 
 export function SiteFooter() {
-  const cfg = useQuery({ queryKey: ["config"], queryFn: api.getConfig, staleTime: 600_000 });
   return (
     <footer className="mt-16 pb-8 sm:mt-20">
       <div className="imx-rule" aria-hidden />
@@ -31,7 +28,6 @@ export function SiteFooter() {
       </div>
       <div className={`${WRAP} mt-10 border-t border-line-soft pt-5 text-xs text-dim`}>
         <p>© {new Date().getFullYear()} IMAXX TV Digital Private Limited. A streaming prototype: payments, AutoPay and the TV app are simulated.</p>
-        {cfg.data?.tmdbEnabled && <p className="mt-1">Film and series details come from TMDB. <Link href="/about" className="text-muted underline-offset-2 hover:underline">Credits</Link></p>}
       </div>
     </footer>
   );

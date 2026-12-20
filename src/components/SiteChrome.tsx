@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { buttonClass } from "@/ui";
-import { api, useMe } from "@/lib/client";
+import { api, needsPin, useMe } from "@/lib/client";
+import { REAL_AUTH } from "@/lib/flags";
+import { DemoCatalogueBanner } from "./real/DemoCatalogueBanner";
 import { Popover } from "./Popover";
 import { BrandMark } from "./home/Brand";
 import { SiteFooter } from "./home/SiteFooter";
@@ -43,7 +45,7 @@ function ProfileMenu() {
         <div className="w-64">
           <p className="px-3 pb-1 pt-2 text-xs text-dim">Profiles</p>
           {me?.profiles.map((p) => (
-            <button key={p.id} role="menuitem" className={item} onClick={() => { close(); if (p.id === me.activeProfileId) return; if (p.pinLocked) router.push(`/profiles?next=/&pick=${p.id}`); else switchTo.mutate(p.id); }}>
+            <button key={p.id} role="menuitem" className={item} onClick={() => { close(); if (p.id === me.activeProfileId) return; if (me.real ? needsPin(me, p) : p.pinLocked) router.push(`/profiles?next=/&pick=${p.id}`); else switchTo.mutate(p.id); }}>
               <span className="grid size-6 place-items-center rounded-full text-xs font-bold text-black" style={{ background: p.color }}>{p.name[0]}</span>
               <span className="flex-1 truncate">{p.name}{p.kids ? " (Kids)" : ""}</span>{p.id === me.activeProfileId && <span className="text-xs text-amber">Active</span>}
             </button>
@@ -67,7 +69,7 @@ function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
   const [mSearch, setMSearch] = useState(false);
-  const hindi = cfg.data?.optional.menuI18n && me?.user.language === "Hindi";
+  const hindi = cfg.data?.optional.menuI18n && (me?.user.language === "Hindi" || me?.user.language === "hi");
   useEffect(() => { const f = () => setScrolled(window.scrollY > 8); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
   useEffect(() => { setMenu(false); setMSearch(false); }, [pathname]);
   return (
@@ -84,7 +86,7 @@ function Header() {
         <div className="flex items-center gap-2 max-lg:ml-auto">
           <SearchBox className="hidden w-64 xl:w-80 md:block" />
           <button className="rounded-md p-2 text-muted hover:bg-white/8 md:hidden" aria-label="Search" onClick={() => setMSearch((s) => !s)}><Search className="size-5" /></button>
-          {signedIn && (
+          {signedIn && !REAL_AUTH && (
             <Link href="/account/notifications" aria-label={`Notifications${me?.unreadNotifications ? `, ${me.unreadNotifications} unread` : ""}`} className="relative rounded-md p-2 text-muted hover:bg-white/8 hover:text-white">
               <Bell className="size-5" />{!!me?.unreadNotifications && <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-amber text-[10px] font-bold text-black">{me.unreadNotifications}</span>}
             </Link>
@@ -114,6 +116,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   return (
     <>
       <Header />
+      {REAL_AUTH && <DemoCatalogueBanner />}
       <main id="main" className="min-h-[70dvh]">{children}</main>
       {!feed && <SiteFooter />}
     </>

@@ -12,11 +12,7 @@
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint src",
     "seed": "tsx src/server/demo/cli.ts seed",
-    "reset": "tsx src/server/demo/cli.ts reset",
-    "tmdb:import": "tsx src/server/demo/cli.ts tmdb-import",
-    "test:api": "node scripts/e2e.mjs",
-    "test:ui": "node scripts/ui-flows.mjs && node scripts/ui-checkout.mjs",
-    "test": "npm run test:api && npm run test:ui"
+    "reset": "tsx src/server/demo/cli.ts reset"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.0",

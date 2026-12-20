@@ -10,6 +10,9 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button, Field, Input, Notice } from "@/ui";
 import { api, errMsg } from "@/lib/client";
+import { REAL_AUTH } from "@/lib/flags";
+import { Shell } from "./AuthShell";
+import { RealAuthFlow } from "./real/RealAuthFlow";
 
 type Mode = "login" | "signup" | "recover";
 const DEMO_LOGINS = [
@@ -17,17 +20,11 @@ const DEMO_LOGINS = [
   ["new@imaxx.demo", "No plan: try subscribe, rent, buy"], ["limit@imaxx.demo", "Basic plan at its device limit"],
 ];
 
-function Shell({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
-  return (
-    <div className="mx-auto grid min-h-[75dvh] w-full max-w-md content-center px-4 py-10">
-      <h1 className="font-display text-5xl">{title}</h1>
-      {sub && <p className="mt-1 text-muted">{sub}</p>}
-      <div className="mt-6 grid gap-4">{children}</div>
-    </div>
-  );
+export function AuthFlow({ mode }: { mode: Mode }) {
+  return REAL_AUTH ? <RealAuthFlow mode={mode} /> : <DemoAuthFlow mode={mode} />;
 }
 
-export function AuthFlow({ mode }: { mode: Mode }) {
+function DemoAuthFlow({ mode }: { mode: Mode }) {
   const router = useRouter();
   const sp = useSearchParams();
   const qc = useQueryClient();

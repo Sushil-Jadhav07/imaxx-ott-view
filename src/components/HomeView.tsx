@@ -5,6 +5,7 @@ import { Film } from "lucide-react";
 import Link from "next/link";
 import { buttonClass, EmptyState, ErrorState, Skeleton } from "@/ui";
 import { api, errMsg, useMe } from "@/lib/client";
+import { REAL_AUTH } from "@/lib/flags";
 import { HomeDiscover } from "./home/HomeDiscover";
 import { HomeHero } from "./home/HomeHero";
 import { ComingSoonRow, GenreTiles, InviteBanner, SignupStrip } from "./home/HomeSections";
@@ -56,7 +57,7 @@ export function HomeView() {
       {trending.map((r) => <HRail key={r.id} id={r.id} title={r.title} link={r.link} count={r.items.length}>{r.items.map((c) => <PosterTile key={c.id} card={c} />)}</HRail>)}
       {top10.map((r) => <HRail key={r.id} id={r.id} title={r.title} link={r.link} variant="top" count={r.items.length}>{r.items.map((c, i) => <RankTile key={c.id} card={c} rank={c.top10Rank ?? i + 1} />)}</HRail>)}
       {reco.map((r) => <HRail key={r.id} id={r.id} title={r.title} link={r.link} count={r.items.length}>{r.items.map((c) => <PosterTile key={c.id} card={c} />)}</HRail>)}
-      {banner.length > 0 && <InviteBanner promo={d.promos[0]} signedIn={signedIn} />}
+      {banner.length > 0 && !REAL_AUTH && <InviteBanner promo={d.promos[0]} signedIn={signedIn} />}
       {upcoming.slice(0, 1).map((r) => <ComingSoonRow key={r.id} id={r.id} title={r.title} items={r.items} link={r.link} />)}
       <GenreTiles available={d.genres} />
     </div>

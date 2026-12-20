@@ -4,8 +4,9 @@ import { ArrowLeft, ChevronDown, ChevronUp, Heart, Pause, Play, Volume2, VolumeX
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { EmptyState, ErrorState, Skeleton } from "@/ui";
-import { api, errMsg, ageText, mins, useMe } from "@/lib/client";
+import { EmptyState, ErrorState, Skeleton, useToast } from "@/ui";
+import { api, errCode, errMsg, ageText, mins, useMe } from "@/lib/client";
+import { REAL_AUTH } from "@/lib/flags";
 import type { ReelRow } from "@/api-client";
 import { goldBtn, SafeImg, WRAP } from "./home/parts";
 
@@ -47,8 +48,9 @@ export function ReelPlayer({ r, muted, children }: { r: ReelRow; muted: boolean;
 
 function useReelActions(r?: ReelRow, next = "/reels") {
   const qc = useQueryClient(); const { signedIn } = useMe(); const router = useRouter();
-  const like = useMutation({ mutationFn: () => api.likeReel(r!.id), onSuccess: () => qc.invalidateQueries({ queryKey: ["reels"] }) });
-  return { toggleLike: () => (signedIn ? like.mutate() : router.push(`/login?next=${encodeURIComponent(next)}`)), liking: like.isPending };
+  const { toast } = useToast();
+  const like = useMutation({ mutationFn: () => api.likeReel(r!.id), onSuccess: () => qc.invalidateQueries({ queryKey: ["reels"] }), onError: (e) => { if (errCode(e) === "coming_soon") toast(errMsg(e), "info"); } });
+  return { toggleLike: () => (signedIn || REAL_AUTH ? like.mutate() : router.push(`/login?next=${encodeURIComponent(next)}`)), liking: like.isPending };
 }
 
 const rail = "grid size-12 place-items-center rounded-full border border-line bg-surface/90 text-text backdrop-blur transition hover:border-amber hover:text-amber disabled:opacity-40";

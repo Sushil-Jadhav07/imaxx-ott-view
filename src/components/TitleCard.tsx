@@ -4,7 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bell, Bookmark, BookmarkCheck, Star } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/ui";
-import { ageText, api, errMsg, useMe } from "@/lib/client";
+import { ageText, api, errCode, errMsg, useMe } from "@/lib/client";
+import { REAL_AUTH } from "@/lib/flags";
 
 export function SaveButton({ card, className = "" }: { card: Card; className?: string }) {
   const { profile } = useMe();
@@ -15,7 +16,7 @@ export function SaveButton({ card, className = "" }: { card: Card; className?: s
     onSuccess: (r) => { toast(r.inWatchlist ? `Added ${card.name} to My List` : `Removed ${card.name} from My List`); qc.invalidateQueries({ queryKey: ["home"] }); qc.invalidateQueries({ queryKey: ["titles"] }); qc.invalidateQueries({ queryKey: ["watchlist"] }); qc.invalidateQueries({ queryKey: ["title", card.id] }); },
     onError: (e) => toast(errMsg(e), "bad"),
   });
-  if (!profile) return null;
+  if (!profile || REAL_AUTH) return null; // My List has no real API yet
   return (
     <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); m.mutate(); }} disabled={m.isPending} aria-pressed={!!card.inWatchlist} aria-label={card.inWatchlist ? `Remove ${card.name} from My List` : `Add ${card.name} to My List`}
       className={`grid size-9 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-amber hover:text-black ${className}`}>
@@ -31,15 +32,15 @@ export function RemindButton({ card, variant = "default", next = "/coming-soon" 
   const m = useMutation({
     mutationFn: () => api.setReminder(card.id, !card.reminder),
     onSuccess: (r) => { toast(r.reminder ? `We will remind you about ${card.name}` : "Reminder removed"); qc.invalidateQueries(); },
-    onError: (e) => toast(errMsg(e), "bad"),
+    onError: (e) => toast(errMsg(e), errCode(e) === "coming_soon" ? "info" : "bad"),
   });
   if (variant === "solid") {
     // Homepage Coming Soon card: a full-size button. Signed-out visitors are sent to log in first, as before.
     const cls = `inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-60 ${card.reminder ? "border border-amber bg-amber/15 text-amber" : "bg-amber text-[#14110b] hover:bg-[#f2d584]"}`;
-    if (!signedIn) return <Link href={`/login?next=${encodeURIComponent(next)}`} className={cls}><Bell className="size-4" aria-hidden />Remind Me</Link>;
+    if (!signedIn && !REAL_AUTH) return <Link href={`/login?next=${encodeURIComponent(next)}`} className={cls}><Bell className="size-4" aria-hidden />Remind Me</Link>;
     return <button onClick={() => m.mutate()} disabled={m.isPending} aria-pressed={!!card.reminder} className={cls}><Bell className={`size-4 ${card.reminder ? "fill-current" : ""}`} aria-hidden />{card.reminder ? "Reminder set" : "Remind Me"}</button>;
   }
-  if (!signedIn) return <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-xs text-amber hover:underline">Sign in to get reminded</Link>;
+  if (!signedIn && !REAL_AUTH) return <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-xs text-amber hover:underline">Sign in to get reminded</Link>;
   return (
     <button onClick={() => m.mutate()} disabled={m.isPending} aria-pressed={!!card.reminder} className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold ${card.reminder ? "border-amber bg-amber/15 text-amber" : "border-line text-muted hover:text-white"}`}>
       <Bell className="size-3.5" aria-hidden />{card.reminder ? "Reminder set" : "Remind me"}

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Info, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ageText, mins } from "@/lib/client";
+import { REAL_AUTH } from "@/lib/flags";
 import { ghostBtn, goldBtn, WRAP } from "./parts";
 
 /** Edge-to-edge cinematic hero. Artwork is the catalog backdrop; title, meta, synopsis and buttons are real HTML. */
@@ -21,7 +22,7 @@ export function HomeHero({ banners }: { banners: HomePayload["hero"] }) {
   const idx = Math.min(i, n - 1);
   const b = banners[idx];
   const t = b.title;
-  const playHref = t ? `/watch/${t.id}` : b.ctaHref;
+  const playHref = t ? (REAL_AUTH ? `/title/${t.id}` : `/watch/${t.id}`) : b.ctaHref;
   const resume = !!t && t.progressPct !== undefined && t.progressPct > 0;
   const go = (d: number) => setI((idx + d + n) % n);
   const round = "grid size-10 place-items-center rounded-full border border-white/25 bg-black/40 text-text backdrop-blur transition hover:border-amber hover:text-amber";
@@ -44,8 +45,8 @@ export function HomeHero({ banners }: { banners: HomePayload["hero"] }) {
             <h1 className="hero-title text-[clamp(3.4rem,8.2vw,7rem)] font-normal text-text">{b.headline}</h1>
             <p className="mt-3 line-clamp-3 max-w-md text-[15px] leading-relaxed text-text/80 sm:text-base">{b.subtitle}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href={playHref} className={`${goldBtn} h-12 min-w-36 px-7 text-base`}><Play className="size-5 fill-current" aria-hidden />{t ? (resume ? "Resume" : "Play") : b.ctaLabel}</Link>
-              {t && <Link href={`/title/${t.id}`} className={`${ghostBtn} h-12 bg-black/30 px-6 text-base backdrop-blur-sm`}><Info className="size-5" aria-hidden />More Info</Link>}
+              <Link href={playHref} className={`${goldBtn} h-12 min-w-36 px-7 text-base`}><Play className="size-5 fill-current" aria-hidden />{t ? (REAL_AUTH ? "View" : resume ? "Resume" : "Play") : b.ctaLabel}</Link>
+              {t && !REAL_AUTH && <Link href={`/title/${t.id}`} className={`${ghostBtn} h-12 bg-black/30 px-6 text-base backdrop-blur-sm`}><Info className="size-5" aria-hidden />More Info</Link>}
             </div>
           </div>
         </div>

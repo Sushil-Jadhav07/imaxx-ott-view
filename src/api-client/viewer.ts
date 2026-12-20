@@ -2,19 +2,27 @@ import type {
   AccessDecision, BillingOverview, Checkout, CheckoutInput, Device, HomePayload, LiveEvent, Me, Notification, Paged, PlaybackSource, Plan, Profile, ProfileInput, ReferralOverview, Review, ReviewInput,
   RewardsOverview, Ticket, TitleCard, TitleDetail, TicketInput, User, Quality, ReportInput,
 } from "../contracts";
+import { REAL_AUTH } from "../lib/flags";
+import type { RealMeExtra } from "./adapter";
 import { makeRequester, qs, type ClientOptions } from "./core";
+import { withRealAccount } from "./realViewer";
 
 export interface OtpChallenge { challengeId: string; email: string; purpose: string; expiresInSec: number; demoCode?: string; notice: string }
 export interface DownloadRow { id: string; titleId: string; episodeId?: string; titleName: string; poster: string; episodeLabel?: string; quality: Quality; createdAt: string; expiresAt: string; sizeMb: number; expired: boolean; simulated: true; type: string }
 export interface ReelRow { id: string; titleId: string; titleName: string; caption: string; mediaUrl: string; poster: string; likes: number; liked: boolean; hue: number }
 export interface LiveRow extends LiveEvent { creatorName: string; sourceUrl?: string }
 export interface HistoryRow extends TitleCard { watchedAt: string; positionSec: number; completed: boolean; episodeId?: string }
-export interface PublicConfig { optional: Record<string, boolean>; optionalMeta: { id: string; label: string; dependsOn: string }[]; whatsappSupportNumber?: string; tmdbEnabled: boolean; demo: { otpTtlSec: number; tvCodeTtlSec: number } }
+export interface PublicConfig { optional: Record<string, boolean>; optionalMeta: { id: string; label: string; dependsOn: string }[]; whatsappSupportNumber?: string; demo: { otpTtlSec: number; tvCodeTtlSec: number } }
 export interface PricePreview { name: string; list: number; discount: number; amount: number; trial: boolean; intro: boolean; change: string; credit: number; couponCode?: string }
-export type MeResponse = ({ signedIn: true } & Me) | { signedIn: false };
+export type MeResponse = ({ signedIn: true; real?: RealMeExtra } & Me) | { signedIn: false };
 
-/** Typed feature methods the Viewer UI depends on. Swap this module for the real IMAXX API client later. */
-export function createViewerApi(o: ClientOptions = {}) {
+/** Typed feature methods the Viewer UI depends on. With the real-auth flag on, account calls go to the real API. */
+export function createViewerApi(o: ClientOptions = {}): ViewerApi {
+  // In real mode the demo server only serves the public catalogue, so no demo cookie is sent.
+  return REAL_AUTH ? withRealAccount(createDemoApi({ ...o, credentials: "omit" })) : createDemoApi(o);
+}
+
+function createDemoApi(o: ClientOptions) {
   const r = makeRequester(o);
   const base = (o.baseUrl ?? "") + "/api/demo";
   return {
@@ -33,7 +41,8 @@ export function createViewerApi(o: ClientOptions = {}) {
     deleteAccount: (confirmEmail: string) => r<{ ok: true }>("DELETE", "me", { confirmEmail }),
     createProfile: (b: Partial<ProfileInput>) => r<Profile>("POST", "profiles", b),
     updateProfile: (id: string, b: Partial<ProfileInput>) => r<Profile>("PATCH", `profiles/${id}`, b),
-    deleteProfile: (id: string) => r<{ ok: true }>("DELETE", `profiles/${id}`),
+    // `pin` is the real API's parental PIN; the demo server checks PINs through verifyPin instead.
+    deleteProfile: (id: string, _pin?: string) => r<{ ok: true }>("DELETE", `profiles/${id}`),
     selectProfile: (id: string, pin?: string) => r<{ ok: true }>("POST", `profiles/${id}/select`, { pin }),
     getProfileActivity: (id: string) => r<{ days: { date: string; minutes: number }[]; recent: { titleId: string; name: string; at: string; completed: boolean }[]; todayMinutes: number; limitMin: number | null }>("GET", `profiles/${id}/activity`),
     verifyPin: (b: { scope: "profile" | "title" | "purchase"; pin: string; profileId?: string }) => r<{ ok: true }>("POST", "pin/verify", b),
@@ -92,7 +101,7 @@ export function createViewerApi(o: ClientOptions = {}) {
     getNotifications: () => r<{ items: Notification[] }>("GET", "notifications"),
     markNotificationsRead: () => r<{ ok: true }>("POST", "notifications/read"),
     // tv
-    tvCreatePairing: () => r<{ id: string; code: string; expiresAt: string; ttlSec: number }>("POST", "tv/pairing"),
+    tvCreatePairing: () => r<{ id: string; code: string; expiresAt: string; ttlSec: number; qrPayload?: string; pollSec?: number }>("POST", "tv/pairing"),
     tvPoll: (id: string) => r<{ status: "pending" | "approved" | "expired" | "consumed"; secondsLeft?: number; message?: string }>("GET", `tv/pairing/${id}`),
     tvActivate: (code: string) => r<{ ok: true; message: string }>("POST", "tv/activate", { code }),
     tvExpire: (id: string) => r<{ ok: true }>("POST", `tv/pairing/${id}/expire`),
@@ -103,5 +112,5 @@ export function createViewerApi(o: ClientOptions = {}) {
     devReset: () => r<{ ok: true }>("POST", "dev/reset"),
   };
 }
-export type ViewerApi = ReturnType<typeof createViewerApi>;
+export type ViewerApi = ReturnType<typeof createDemoApi>;
 export type { AccessDecision };
