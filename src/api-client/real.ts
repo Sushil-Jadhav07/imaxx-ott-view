@@ -1,9 +1,9 @@
 /**
- * Typed calls to the real IMAXX API. Every endpoint and field here is from docs/api/USER_API.md
- * (and GET /languages from CATEGORIES_LANGUAGES_API.md). Do not add anything the docs do not list.
+ * Typed calls to the real IMAXX API. Account endpoints are from docs/api/USER_API.md, catalogue endpoints from the
+ * API's OpenAPI document (/docs). Do not add anything they do not list.
  */
 import { API_BASE_URL } from "../lib/flags";
-import { ApiClientError } from "./core";
+import { ApiClientError, qs } from "./core";
 import { getDevice, type DevicePlatform } from "./device";
 import { createRealClient, type KeyStore, type RealClient, type Tokens } from "./realCore";
 
@@ -24,6 +24,42 @@ export interface ProfileList { accountHasPin: boolean; maxProfiles: number; prof
 export interface ProfileBody { name?: string; avatar?: string; isKids?: boolean; maxAgeRating?: AgeRating; language?: string; isLocked?: boolean; pin?: string }
 export interface ApiDevice { id: string; deviceId: string; platform: string; deviceName: string | null; appVersion: string | null; lastSeenAt: string; loggedInAt: string; isCurrent: boolean }
 export interface ApiLanguage { code: string; name: string; nativeName?: string }
+
+// ── catalogue (public: a Bearer token is sent when there is one, never required) ──
+export type HomePageName = "home" | "movies" | "series" | "kids";
+export interface ApiCard {
+  id: string; type: "movie" | "series"; title: string; slug: string; shortSynopsis: string | null; ageRating: AgeRating;
+  releaseYear: number | null; accessTypes: string[]; posterUrl: string | null; thumbnailUrl: string | null; bannerUrl: string | null; logoUrl: string | null;
+  /** Sent by the server on cards but not in the OpenAPI schema; used only for the Coming Soon date. */
+  publishAt?: string | null;
+}
+export interface ApiHomeRow { id: string; type: string; title: string | null; subtitle: string | null; cardStyle: string; personal: boolean; items: ApiCard[] }
+export interface ApiHome { page: HomePageName; platform: string | null; rows: ApiHomeRow[] }
+export interface ApiNamed { name: string; slug: string }
+export interface ApiSpoken { code: string; name: string; nativeName: string | null }
+export interface ApiCredit { personId: string; name: string; photoUrl: string | null }
+export interface ApiTitle extends ApiCard {
+  synopsis: string | null; releaseDate: string | null; durationSeconds: number | null; contentWarnings: string[];
+  originalLanguage: { code: string; name: string } | null; genres: ApiNamed[]; categories: ApiNamed[]; languages: ApiSpoken[]; audioLanguages: ApiSpoken[];
+  cast: (ApiCredit & { characterName: string | null })[]; crew: (ApiCredit & { role: string })[];
+  /** Prices are in rupees. */
+  access: { types: string[]; rentPrice: number | null; rentWindowHours: number | null; buyPrice: number | null };
+  downloadsAllowed: boolean; isComingSoon: boolean; hasTrailer: boolean;
+  playback: { subtitles: { languageCode: string; label: string }[]; resolutions: string[] } | null;
+  seasons: { seasonNumber: number; name: string | null; episodeCount: number }[];
+  publishedAt: string | null;
+}
+export interface ApiEpisode { id: string; episodeNumber: number; title: string; synopsis: string | null; durationSeconds: number | null; thumbnailUrl: string | null }
+export interface ApiSeason { titleId: string; seasonNumber: number; episodes: ApiEpisode[] }
+export interface ApiPage { items: ApiCard[]; page: number; limit: number; total: number }
+export interface ApiSuggestions {
+  titles: { id: string; type: string; title: string; slug: string; releaseYear: number | null; posterUrl: string | null }[];
+  people: { id: string; name: string; photoUrl: string | null }[];
+}
+export interface ApiTrailer { hlsUrl: string; thumbnailUrl: string; durationSeconds: number | null; expiresAt: string }
+export interface ApiCategory { id: string; name: string; slug: string }
+export interface ApiGenre { id: string; name: string; slug: string }
+export interface CatalogueQuery { category?: string; genre?: string; language?: string; type?: "movie" | "series"; year?: string; page?: number; limit?: number }
 export interface TvCode { code: string; pollToken: string; qrPayload: string; expiresIn: number; pollInterval: number }
 export type TvStatus = { status: "pending" } | { status: "expired" } | ({ status: "approved" } & AuthResult);
 export type PinProof = { currentPin?: string; password?: string; otp?: string };
@@ -31,6 +67,9 @@ export type PinProof = { currentPin?: string; password?: string; otp?: string };
 export function createRealApi(c: RealClient, store?: KeyStore) {
   const open = <T,>(method: string, path: string, body?: unknown, headers?: Record<string, string>) => c.request<T>(method, path, { body, headers, auth: false });
   const authed = <T,>(method: string, path: string, body?: unknown, headers?: Record<string, string>) => c.request<T>(method, path, { body, headers });
+  /** Public catalogue read. Signed in: the token goes along, plus the profile in use for its age limit. */
+  const read = <T,>(path: string, profileId?: string) => c.request<T>("GET", path, { auth: !!c.getTokens(), headers: profileId ? { "x-profile-id": profileId } : undefined });
+  const title = (idOrSlug: string) => `/titles/${encodeURIComponent(idOrSlug)}`;
   const device = (platform: DevicePlatform = "web") => (store ? getDevice(platform, store) : getDevice(platform));
   /** Any call that signs in: send the device, keep the token pair. */
   const signIn = async (path: string, body: object) => {
@@ -99,6 +138,19 @@ export function createRealApi(c: RealClient, store?: KeyStore) {
       return r;
     },
     tvApprove: (code: string) => authed<{ approved: boolean; platform: string; deviceName: string | null }>("POST", "/auth/tv/approve", { code }),
+
+    // catalogue
+    home: (page: HomePageName, profileId?: string) => read<ApiHome>(`/home${qs({ page, platform: "web" })}`, profileId),
+    title: (idOrSlug: string, profileId?: string) => read<ApiTitle>(title(idOrSlug), profileId),
+    episodes: (idOrSlug: string, season: number, profileId?: string) => read<ApiSeason>(`${title(idOrSlug)}/seasons/${season}/episodes`, profileId),
+    similar: (idOrSlug: string, profileId?: string) => read<ApiCard[]>(`${title(idOrSlug)}/similar`, profileId),
+    trailer: (idOrSlug: string, profileId?: string) => read<ApiTrailer>(`${title(idOrSlug)}/trailer`, profileId),
+    browse: (q: CatalogueQuery & { sort?: "newest" | "title" | "release" }, profileId?: string) => read<ApiPage>(`/browse${qs({ ...q })}`, profileId),
+    search: (q: Omit<CatalogueQuery, "category"> & { q: string }, profileId?: string) => read<ApiPage>(`/search${qs({ ...q })}`, profileId),
+    suggest: (q: string, profileId?: string) => read<ApiSuggestions>(`/search/suggest${qs({ q })}`, profileId),
+    categories: () => read<ApiCategory[]>("/categories"),
+    genres: () => read<ApiGenre[]>("/genres"),
+    contentLanguages: () => read<ApiLanguage[]>("/languages?type=content"),
 
     // public
     languages: async () => {

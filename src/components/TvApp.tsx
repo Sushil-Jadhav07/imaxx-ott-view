@@ -8,8 +8,8 @@ import { Play, Plus, Check, RefreshCw } from "lucide-react";
 import { Skeleton } from "@/ui";
 import { api, errMsg, useMe } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
-import { DemoCatalogueBanner } from "./real/DemoCatalogueBanner";
 import { LogoCrop } from "./home/Brand";
+import { SafeImg } from "./home/parts";
 import { PinDialog } from "./PinDialog";
 import { Player } from "./Player";
 import { ProfilePicker } from "./Profiles";
@@ -52,7 +52,6 @@ function Shell() {
   const qc = useQueryClient();
   return (
     <div className="tv-root min-h-dvh bg-bg text-white" data-testid="tv-app">
-      {REAL_AUTH && <DemoCatalogueBanner />}
       {loading ? <div className="p-16"><Skeleton className="h-16 w-96" /></div>
         : !signedIn ? <Pairing onDone={() => qc.invalidateQueries()} />
         : !me?.activeProfileId ? <ProfilePicker tv onPicked={() => qc.invalidateQueries()} />
@@ -142,13 +141,13 @@ function TvHome() {
       {msg && <p role="alert" className="mx-12 mb-4 rounded-lg border border-bad/50 bg-bad/10 p-4 text-lg">{msg}</p>}
       {tab === "home" && hero?.title && (
         <section className="relative mx-12 mb-8 overflow-hidden rounded-3xl" aria-label="Featured">
-          <img src={hero.image ?? hero.title.backdrop} alt="" className="h-[26rem] w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/60 to-transparent" />
+          <SafeImg src={hero.image || hero.title.backdrop} className="h-[26rem] w-full" /><div className="absolute inset-0 bg-gradient-to-r from-bg via-bg/60 to-transparent" />
           <div className="absolute inset-y-0 left-0 grid max-w-xl content-center gap-3 p-10"><h2 className="font-display text-7xl leading-none">{hero.title.name}</h2><p className="text-xl text-muted">{hero.title.tagline}</p>
             <div className="flex gap-3">{!REAL_AUTH && <button data-tv onClick={() => play.mutate({ titleId: hero.title!.id })} className="inline-flex items-center gap-2 rounded-xl bg-amber px-8 py-3 text-2xl font-semibold text-black"><Play className="size-6 fill-black" aria-hidden />Play</button>}<button data-tv onClick={() => setSel(hero.title!)} className="rounded-xl bg-white/15 px-8 py-3 text-2xl">More info</button></div></div>
         </section>)}
       {REAL_AUTH && tab === "list" ? <p role="status" className="px-12 text-2xl text-muted">My List is coming soon.</p> : home.isLoading || (tab === "list" && wl.isLoading) ? <div className="px-12"><Skeleton className="h-64" /></div> : home.error ? <p className="px-12 text-bad">{errMsg(home.error)}</p> : rows.length === 0 || (tab === "list" && !wl.data?.items.length) ? <p className="px-12 text-2xl text-muted">{tab === "list" ? "Your list is empty. Save titles from the details screen." : "Nothing here yet."}</p> : rows.map((r) => (
         <section key={r.id} aria-label={r.title} className="mb-8"><h2 className="mb-3 px-12 text-3xl font-semibold">{r.title}</h2>
-          <ul className="scrollbar-none flex gap-5 overflow-x-auto px-12 py-3">{r.items.map((c) => <li key={c.id} className="shrink-0"><button data-tv onClick={() => setSel(c)} aria-label={c.name} className="relative block w-48 overflow-hidden rounded-xl bg-surface"><img src={c.poster} alt="" className="aspect-[2/3] w-full object-cover" />{!!c.progressPct && <span className="absolute inset-x-0 bottom-0 h-1.5 bg-black/60"><span className="block h-full bg-amber" style={{ width: `${c.progressPct}%` }} /></span>}</button></li>)}</ul></section>))}
+          <ul className="scrollbar-none flex gap-5 overflow-x-auto px-12 py-3">{r.items.map((c) => <li key={c.id} className="shrink-0"><button data-tv onClick={() => setSel(c)} aria-label={c.name} className="relative block w-48 overflow-hidden rounded-xl bg-surface"><SafeImg src={c.poster} className="aspect-[2/3] w-full" />{!!c.progressPct && <span className="absolute inset-x-0 bottom-0 h-1.5 bg-black/60"><span className="block h-full bg-amber" style={{ width: `${c.progressPct}%` }} /></span>}</button></li>)}</ul></section>))}
       {sel && <TvDetail card={sel} onClose={() => setSel(null)} onPlay={(episodeId) => play.mutate({ titleId: sel.id, episodeId })} busy={play.isPending} msg={msg} />}
       <PinDialog open={!!pin} scope="title" title="PIN needed" description="Enter the profile PIN to watch this title." onClose={() => setPin(null)} onVerified={() => { const p = pin!; setPin(null); play.mutate(p); }} />
     </div>
@@ -164,9 +163,9 @@ function TvDetail({ card, onClose, onPlay, busy, msg }: { card: TitleCard; onClo
   return (
     <div role="dialog" aria-modal="true" aria-label={card.name} className="fixed inset-0 z-40 grid place-items-center bg-black/80 p-8" onKeyDown={(e) => { if (e.key === "Escape" || e.key === "Backspace") onClose(); }}>
       <div ref={ref} className="grid w-full max-w-5xl gap-8 rounded-3xl border border-line bg-surface p-8 md:grid-cols-[16rem_1fr]">
-        <img src={card.poster} alt="" className="w-64 rounded-xl" />
+        <SafeImg src={card.poster} className="aspect-[2/3] w-64 rounded-xl" />
         <div className="grid content-start gap-4"><h2 className="font-display text-6xl leading-none">{card.name}</h2>
-          <p className="text-lg text-muted">{card.year} · {card.ageRating === 0 ? "U" : `${card.ageRating}+`} · {card.genres.join(", ")}</p><p className="max-w-prose text-xl">{d?.title.synopsis ?? card.tagline}</p>
+          <p className="text-lg text-muted">{[card.year || "", card.ageRating === 0 ? "U" : `${card.ageRating}+`, card.genres.join(", ")].filter(Boolean).join(" · ")}</p><p className="max-w-prose text-xl">{d?.title.synopsis ?? card.tagline}</p>
           {q.isLoading ? <Skeleton className="h-14 w-64" /> : REAL_AUTH && d ? (
             <div className="flex flex-wrap items-center gap-3">
               <p role="status" className="rounded-xl border border-amber/40 bg-amber/10 p-4 text-lg">Watching is coming soon.</p>

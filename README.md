@@ -4,7 +4,7 @@ The viewer-facing web app for IMAXX TV, an OTT platform: browse and search, titl
 rewards, help centre, live, reels and a TV preview (`/tv`, `/activate`). Built with Next.js, React and TypeScript.
 
 The catalogue is fictional and comes from a bundled seed stored in a local SQLite file. Payments, OTP delivery, streaming protection and casting hardware are simulated.
-Real sign-in and account features are available behind a flag (see [Real sign-in](#real-sign-in)).
+With one flag, sign-in, accounts, the catalogue and search come from the real IMAXX API instead (see [Real API](#real-api)).
 
 ## Run
 
@@ -35,19 +35,19 @@ All are optional. Copy `.env.example` to `.env` for local use. Never commit `.en
 | `IMAXX_SUPPORT_WHATSAPP` | Support number, digits with country code. Empty shows no WhatsApp link |
 | `IMAXX_OTP_TTL_SEC`, `IMAXX_TV_CODE_TTL_SEC` | Demo OTP and TV code lifetimes, default 300 and 120 seconds |
 | `IMAXX_DEMO_DIR`, `IMAXX_DEMO_DB` | Location of the demo store, default `.demo/imaxx-demo.db` |
-| `NEXT_PUBLIC_REAL_AUTH` | `true` uses the real IMAXX account API. Any other value keeps the whole app on the demo |
-| `NEXT_PUBLIC_API_BASE_URL` | Base URL of the IMAXX API, used when real sign-in is on |
+| `NEXT_PUBLIC_REAL_AUTH` | `true` uses the real IMAXX API for accounts, catalogue and search. Any other value keeps the whole app on the demo |
+| `NEXT_PUBLIC_API_BASE_URL` | Base URL of the IMAXX API, used when the flag is on |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | OAuth web client id for Google sign-in. Empty hides the button |
 
 `NEXT_PUBLIC_*` values are built into the app: restart `npm run dev` or rebuild after changing them.
 
-## Real sign-in
+## Real API
 
 With `NEXT_PUBLIC_REAL_AUTH=true`:
 
 * **Real API:** email-code, password and Google sign-in, sign-up, email verification, password and account recovery, account settings, account deletion, devices, profiles, parental PIN and TV sign-in.
-* **Still demo:** the catalogue, search, title pages, reels and help questions.
-* **Shown as coming soon:** watching and live, My List, history, downloads, reviews, plans, billing, rewards, help chat and notifications.
+* **Catalogue:** Home, Movies, Series, browse, search, title pages, episodes and trailers. All of it works signed out; with a profile picked, its age limit applies.
+* **Shown as coming soon:** watching and live, reels, My List, history, downloads, reviews, plans, billing, rewards, help articles and chat, and notifications.
 
 The API has to allow the web address the app runs on (CORS). `http://localhost:3000` is allowed.
 
@@ -56,6 +56,6 @@ The API has to allow the web address the app runs on (CORS). `http://localhost:3
 1. Import the repository in Vercel. The Next.js preset and default build settings work.
 2. Add the environment variables you need under **Settings → Environment Variables**, then deploy.
 3. Set `IMAXX_DEMO_DIR=/tmp/imaxx-demo`. Only `/tmp` is writable on Vercel, so the demo store cannot be created without it.
-4. For real sign-in, ask the backend team to allow the deployed domain (CORS), and add the domain to the Google OAuth client's authorised JavaScript origins.
+4. With the flag on, ask the backend team to allow the deployed domain (CORS), and add the domain to the Google OAuth client's authorised JavaScript origins.
 
 The demo store on Vercel is temporary and separate for each server instance: demo accounts, purchases and progress can reset at any time.

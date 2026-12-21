@@ -4,11 +4,12 @@ import "@fontsource-variable/inter/index.css";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { SiteChrome } from "@/components/SiteChrome";
+import { REAL_AUTH } from "@/lib/flags";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: { default: "IMAXX TV: movies, series, reels and live", template: "%s | IMAXX TV" },
-  description: "IMAXX TV is a streaming demo: movies, series, reels and live streams. This site is a frontend prototype with simulated payments.",
+  description: REAL_AUTH ? "IMAXX TV: movies and series." : "IMAXX TV is a streaming demo: movies, series, reels and live streams. This site is a frontend prototype with simulated payments.",
 };
 export const viewport: Viewport = { themeColor: "#080808", width: "device-width", initialScale: 1 };
 

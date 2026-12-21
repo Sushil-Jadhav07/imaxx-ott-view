@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { REAL_AUTH } from "@/lib/flags";
 import { LogoCrop } from "./Brand";
 import { WRAP } from "./parts";
 
@@ -27,7 +28,7 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className={`${WRAP} mt-10 border-t border-line-soft pt-5 text-xs text-dim`}>
-        <p>© {new Date().getFullYear()} IMAXX TV Digital Private Limited. A streaming prototype: payments, AutoPay and the TV app are simulated.</p>
+        <p>© {new Date().getFullYear()} IMAXX TV Digital Private Limited.{REAL_AUTH ? "" : " A streaming prototype: payments, AutoPay and the TV app are simulated."}</p>
       </div>
     </footer>
   );

@@ -9,6 +9,7 @@ import { ApiClientError } from "@/api-client";
 import { ageText, api, errMsg, fmtDate, getNetwork, mins, money, timeLeft, useMe } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
 import { PinDialog } from "./PinDialog";
+import { ApiTrailer } from "./real/TrailerVideo";
 import { HRail, PosterTile, SafeImg, WRAP } from "./home/parts";
 import { RemindButton, SaveButton } from "./TitleCard";
 
@@ -47,12 +48,12 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
   const tabs = isSeries ? ([["episodes", "Episodes"], ["details", "Details"], ...(d.similar.length ? [["similar", "More Like This"]] : [])] as const) : ([["overview", "Overview"], ["details", "Details"]] as const);
   const cur = (tabs as readonly (readonly [string, string])[]).some(([k]) => k === tab) ? tab : tabs[0][0];
   const activeSeason = seasons.includes(season) ? season : seasons[0];
-  const meta = [t.genres.slice(0, 3).join(", "), String(t.year), ageText(t.ageRating), t.type === "movie" ? mins(t.runtimeMin) : seasons.length ? `${seasons.length} Season${seasons.length > 1 ? "s" : ""}` : "", t.language].filter(Boolean);
+  const meta = [t.genres.slice(0, 3).join(", "), t.year ? String(t.year) : "", ageText(t.ageRating), t.type === "movie" ? (t.runtimeMin ? mins(t.runtimeMin) : "") : seasons.length ? `${seasons.length} Season${seasons.length > 1 ? "s" : ""}` : "", t.language].filter(Boolean);
   const progressEp = d.progress && !d.progress.completed ? d.progress.episodeId : undefined;
   return (
     <article>
       <div className="relative isolate overflow-hidden border-b border-line-soft">
-        <img src={t.backdrop} alt="" className="absolute inset-0 -z-10 size-full object-cover object-[72%_20%]" />
+        <SafeImg src={t.backdrop} loading="eager" fit="object-cover object-[72%_20%]" className="absolute inset-0 -z-10 size-full" />
         <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-bg via-bg/80 via-35% to-bg/10 max-lg:via-bg/60" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-2/5 bg-gradient-to-t from-bg to-transparent" />
         <div className={`${WRAP} pb-8 pt-5 sm:pb-10`}>
@@ -61,8 +62,8 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
             {(t.comingSoon || rentOnly || kids) && <p className="mb-3 flex flex-wrap items-center gap-2">{t.comingSoon && <Badge tone="amber">Coming soon</Badge>}{rentOnly && <Badge tone="amber">Rent or buy</Badge>}{kids && <Badge tone="ok">Kids profile</Badge>}</p>}
             <h1 className="hero-title text-[clamp(3.2rem,7.5vw,6.5rem)] font-normal">{t.name}</h1>
             <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text/85">
-              <span className="inline-flex items-center gap-1"><Star className="size-4 fill-amber text-amber" aria-hidden />{t.rating.toFixed(1)}{t.ratingCount ? <span className="text-dim">({t.ratingCount})</span> : null}</span>
-              {meta.map((m, k) => <span key={k} className="before:mr-3 before:inline-block before:h-3 before:w-px before:bg-text/35 before:align-[-2px] before:content-['']">{m}</span>)}
+              {!REAL_AUTH && <span className="inline-flex items-center gap-1"><Star className="size-4 fill-amber text-amber" aria-hidden />{t.rating.toFixed(1)}{t.ratingCount ? <span className="text-dim">({t.ratingCount})</span> : null}</span>}
+              {meta.map((m, k) => <span key={k} className={REAL_AUTH && !k ? "" : "before:mr-3 before:inline-block before:h-3 before:w-px before:bg-text/35 before:align-[-2px] before:content-['']"}>{m}</span>)}
             </p>
             <p className="mt-4 line-clamp-4 max-w-2xl text-base leading-relaxed text-text/85">{t.synopsis}</p>
 
@@ -85,7 +86,7 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
               ) : a.action === "pin" ? (
                 <Button size="lg" onClick={() => setPin(true)}><Lock className="size-5" aria-hidden />Enter PIN to watch</Button>
               ) : null}
-              {t.trailerMediaId && <Button variant="outline" size="lg" className="bg-black/30 backdrop-blur-sm" onClick={() => setTrailer(true)}><Clapperboard className="size-5" aria-hidden />Trailer</Button>}
+              {(REAL_AUTH ? d.hasTrailer : t.trailerMediaId) && <Button variant="outline" size="lg" className="bg-black/30 backdrop-blur-sm" onClick={() => setTrailer(true)}><Clapperboard className="size-5" aria-hidden />Trailer</Button>}
               {signedIn && !t.comingSoon && !REAL_AUTH && <MyListButton card={d.card} inList={d.inWatchlist} />}
               {a.allowed && t.downloadable && !REAL_AUTH && <Button variant="secondary" size="lg" loading={dl.isPending} onClick={() => dl.mutate()}><Download className="size-5" aria-hidden />Download</Button>}
             </div>
@@ -126,9 +127,9 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
                   return (
                     <li key={e.id}>
                       <Link href={a.allowed && !REAL_AUTH ? `/watch/${t.id}?ep=${e.id}` : "#"} aria-disabled={!a.allowed || REAL_AUTH} tabIndex={REAL_AUTH ? -1 : undefined} className={`group grid grid-cols-[112px_1fr] items-center gap-3 overflow-hidden rounded-xl border border-line bg-surface p-2 transition sm:grid-cols-[200px_1fr_auto] sm:gap-5 sm:p-2.5 ${REAL_AUTH ? "pointer-events-none" : a.allowed ? "hover:border-amber/60" : "pointer-events-none opacity-60"}`}>
-                        <span className="relative block aspect-video overflow-hidden rounded-lg bg-surface-3"><SafeImg src={t.backdrop} className="size-full" /><span aria-hidden className="absolute inset-0 grid place-items-center bg-black/25 opacity-0 transition group-hover:opacity-100"><Play className="size-7 fill-current text-amber" /></span></span>
+                        <span className="relative block aspect-video overflow-hidden rounded-lg bg-surface-3"><SafeImg src={e.thumbnail ?? t.backdrop} className="size-full" /><span aria-hidden className="absolute inset-0 grid place-items-center bg-black/25 opacity-0 transition group-hover:opacity-100"><Play className="size-7 fill-current text-amber" /></span></span>
                         <span className="min-w-0">
-                          <span className="flex items-baseline gap-2"><span className="font-display text-xl text-amber">E{e.number}</span><span className="truncate font-semibold">{e.name}</span><span className="shrink-0 text-sm text-dim">{e.durationMin}m</span></span>
+                          <span className="flex items-baseline gap-2"><span className="font-display text-xl text-amber">E{e.number}</span><span className="truncate font-semibold">{e.name}</span>{e.durationMin > 0 && <span className="shrink-0 text-sm text-dim">{e.durationMin}m</span>}</span>
                           <span className="mt-1 line-clamp-2 text-sm text-muted">{e.synopsis}</span>
                           {here && <span className="mt-2 flex items-center gap-3 text-xs text-muted"><span className="h-1 max-w-sm flex-1 overflow-hidden rounded-full bg-text/15"><span className="block h-full bg-amber" style={{ width: `${pct}%` }} /></span>{Math.max(0, e.durationMin - Math.round(d.progress!.positionSec / 60))}m left</span>}
                         </span>
@@ -157,7 +158,7 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
       <div className={`${WRAP} border-t border-line-soft py-10`}>{REAL_AUTH ? <p className="text-sm text-muted">Ratings and reviews are coming soon.</p> : <Reviews d={d} signedIn={signedIn} kids={kids} />}</div>
 
       <PinDialog open={pin} scope="title" onClose={() => setPin(false)} onVerified={() => { setPin(false); qc.invalidateQueries({ queryKey: ["title", t.id] }); toast("PIN accepted"); }} title="Restricted title" description="Enter the profile PIN to watch this title." />
-      <TrailerDialog open={trailer} onClose={() => setTrailer(false)} src={d.trailer?.url} name={t.name} />
+      <TrailerDialog open={trailer} onClose={() => setTrailer(false)} id={t.id} src={d.trailer?.url} name={t.name} />
       <ReportDialog open={report} onClose={() => setReport(false)} targetKind="title" targetId={t.id} />
     </article>
   );
@@ -179,10 +180,10 @@ function CastCrew({ t }: { t: TitleDetail["title"] }) {
   );
 }
 
-function TrailerDialog({ open, onClose, src, name }: { open: boolean; onClose: () => void; src?: string; name: string }) {
+function TrailerDialog({ open, onClose, id, src, name }: { open: boolean; onClose: () => void; id: string; src?: string; name: string }) {
   return (
-    <Dialog open={open} onClose={onClose} title={`${name}: trailer`} description="Demo trailer: a short generated clip." className="w-[min(52rem,calc(100vw-2rem))]">
-      {open && (src ? <video src={src} controls autoPlay playsInline className="aspect-video w-full rounded-lg bg-black" /> : <p className="text-muted">No trailer for this title.</p>)}
+    <Dialog open={open} onClose={onClose} title={`${name}: trailer`} description={REAL_AUTH ? "Official trailer." : "Demo trailer: a short generated clip."} className="w-[min(52rem,calc(100vw-2rem))]">
+      {open && (REAL_AUTH ? <ApiTrailer id={id} name={name} /> : src ? <video src={src} controls autoPlay playsInline className="aspect-video w-full rounded-lg bg-black" /> : <p className="text-muted">No trailer for this title.</p>)}
     </Dialog>
   );
 }

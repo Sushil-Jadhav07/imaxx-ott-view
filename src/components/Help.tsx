@@ -34,19 +34,19 @@ export function Help() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <h1 className="font-display text-5xl sm:text-6xl">Help centre</h1>
-      <p className="mt-1 text-muted">{REAL_AUTH ? "Answers to common questions about the demo." : "Answers first. If they do not help, ask the assistant or raise a ticket."}</p>
+      <p className="mt-1 text-muted">{REAL_AUTH ? "Answers to common questions." : "Answers first. If they do not help, ask the assistant or raise a ticket."}</p>
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_22rem]">
         <section aria-labelledby="faq-h">
           <h2 id="faq-h" className="mb-3 font-semibold">Frequently asked questions</h2>
           <div className="mb-3 flex flex-wrap gap-2">{cats.map((c) => <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c} className={`h-9 rounded-full border px-3 text-sm capitalize ${cat === c ? "border-amber bg-amber/15 text-amber" : "border-line text-muted hover:text-white"}`}>{c}</button>)}</div>
-          {faq.isLoading ? <Skeleton className="h-64" /> : faq.error ? <ErrorState message={errMsg(faq.error)} onRetry={() => faq.refetch()} /> : (
+          {faq.isLoading ? <Skeleton className="h-64" /> : faq.error ? <ErrorState message={errMsg(faq.error)} onRetry={() => faq.refetch()} /> : REAL_AUTH ? <Notice tone="info" title="Help articles are coming soon">They are not available yet.</Notice> : (
             <div className="divide-y divide-line rounded-xl border border-line bg-surface">{list.map((f) => (
               <FaqItem key={f.q} q={f.q} a={f.a} />))}</div>)}
         </section>
         <aside className="grid content-start gap-4">
           {REAL_AUTH ? <Notice tone="info" title="Chat and tickets are coming soon">They are not available yet.</Notice> : signedIn ? <Chat /> : <Notice tone="info" title="Sign in for chat and tickets"><Link href="/login?next=/help" className="text-amber underline">Sign in</Link> to talk to the assistant or raise a ticket.</Notice>}
           {wa ? <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md", "justify-center")}><MessageCircle className="size-4" aria-hidden />Chat on WhatsApp</a>
-            : <p className="text-xs text-dim">WhatsApp support is off in this demo because no support number is configured (IMAXX_SUPPORT_WHATSAPP). The in-app assistant works the same way.</p>}
+            : <p className="text-xs text-dim">{REAL_AUTH ? "WhatsApp support is not available yet." : "WhatsApp support is off in this demo because no support number is configured (IMAXX_SUPPORT_WHATSAPP). The in-app assistant works the same way."}</p>}
         </aside>
       </div>
       {signedIn && !REAL_AUTH && <Tickets />}

@@ -7,7 +7,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { buttonClass } from "@/ui";
 import { api, needsPin, useMe } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
-import { DemoCatalogueBanner } from "./real/DemoCatalogueBanner";
 import { Popover } from "./Popover";
 import { BrandMark } from "./home/Brand";
 import { SiteFooter } from "./home/SiteFooter";
@@ -112,11 +111,10 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const bare = pathname.startsWith("/tv") || pathname.startsWith("/watch");
   if (bare) return <main id="main">{children}</main>;
-  const feed = pathname === "/reels"; // the reels feed fills the viewport, so it has no footer under it
+  const feed = !REAL_AUTH && pathname === "/reels"; // the reels feed fills the viewport, so it has no footer under it
   return (
     <>
       <Header />
-      {REAL_AUTH && <DemoCatalogueBanner />}
       <main id="main" className="min-h-[70dvh]">{children}</main>
       {!feed && <SiteFooter />}
     </>

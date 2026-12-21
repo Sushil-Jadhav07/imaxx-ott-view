@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bell, Bookmark, BookmarkCheck, Star } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/ui";
+import { SafeImg } from "./home/parts";
 import { ageText, api, errCode, errMsg, useMe } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
 
@@ -54,7 +55,7 @@ export function PosterCard({ card, rank, className = "", alwaysSave }: { card: C
       <Link href={`/title/${card.id}`} className="relative flex items-end" aria-label={`${card.name}${card.comingSoon ? ", coming soon" : ""}`}>
         {rank && <span aria-hidden className="font-display -mr-5 mb-[-6px] w-[92px] shrink-0 select-none text-right text-[150px] leading-[0.78] text-transparent [-webkit-text-stroke:2px_var(--color-amber)]">{rank}</span>}
         <span className={`relative block aspect-[2/3] overflow-hidden rounded-lg border border-white/8 bg-surface-2 transition duration-200 group-hover:-translate-y-1 group-hover:border-amber/60 group-hover:shadow-pop ${rank ? "w-[120px] sm:w-[140px]" : "w-full"}`}>
-          <img src={card.poster} alt="" loading="lazy" className="size-full object-cover" />
+          <SafeImg src={card.poster} className="size-full" />
           <span className="absolute left-1.5 top-1.5 flex gap-1">
             {card.access === "rent_buy" && <span className="rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-amber">RENT</span>}
             {card.comingSoon && <span className="rounded bg-amber px-1.5 py-0.5 text-[10px] font-bold text-black">SOON</span>}
@@ -67,8 +68,8 @@ export function PosterCard({ card, rank, className = "", alwaysSave }: { card: C
         <div className="mt-2 px-0.5">
           <p className="truncate text-sm font-medium">{card.name}</p>
           <p className="flex items-center gap-1.5 text-xs text-dim">
-            {card.episodeLabel ? <span className="text-amber">{card.episodeLabel}</span> : card.type === "series" && card.seasons ? <span>{card.seasons} Season{card.seasons > 1 ? "s" : ""}</span> : <span>{card.year}</span>}
-            {card.type === "movie" && <><span aria-hidden>·</span><span>{ageText(card.ageRating)}</span><span aria-hidden>·</span><span className="inline-flex items-center gap-0.5"><Star className="size-3 fill-amber text-amber" aria-hidden />{card.rating.toFixed(1)}</span></>}
+            {card.episodeLabel ? <span className="text-amber">{card.episodeLabel}</span> : card.type === "series" && card.seasons ? <span>{card.seasons} Season{card.seasons > 1 ? "s" : ""}</span> : <span>{card.year || null}</span>}
+            {card.type === "movie" && <><span aria-hidden>·</span><span>{ageText(card.ageRating)}</span>{!REAL_AUTH && <><span aria-hidden>·</span><span className="inline-flex items-center gap-0.5"><Star className="size-3 fill-amber text-amber" aria-hidden />{card.rating.toFixed(1)}</span></>}</>}
           </p>
         </div>
       )}

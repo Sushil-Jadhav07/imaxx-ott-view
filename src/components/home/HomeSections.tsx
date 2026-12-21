@@ -3,8 +3,9 @@ import type { HomePayload, TitleCard } from "@/contracts";
 import { Ticket } from "lucide-react";
 import Link from "next/link";
 import { fmtDate } from "@/lib/client";
+import { REAL_AUTH } from "@/lib/flags";
 import { RemindButton } from "../TitleCard";
-import { ghostBtn, goldBtn, HOME_SECTION, HRail, SafeImg, SectionHead, WRAP } from "./parts";
+import { ghostBtn, goldBtn, HOME_SECTION, HRail, PosterTile, RankTile, SafeImg, SectionHead, WRAP } from "./parts";
 
 type Promo = HomePayload["promos"][number];
 
@@ -55,6 +56,17 @@ export function ComingSoonRow({ id, title, items, link }: { id: string; title: s
   );
 }
 
+/** One admin-arranged row from the real catalogue, drawn with the rail that fits its kind. */
+export function RowRail({ row }: { row: HomePayload["rows"][number] }) {
+  if (row.kind === "upcoming") return <ComingSoonRow id={row.id} title={row.title} items={row.items} link={row.link} />;
+  const top = row.kind === "top10";
+  return (
+    <HRail id={row.id} title={row.title} link={row.link} variant={top ? "top" : ""} count={row.items.length}>
+      {row.items.map((c, i) => (top ? <RankTile key={c.id} card={c} rank={c.top10Rank ?? i + 1} /> : <PosterTile key={c.id} card={c} />))}
+    </HRail>
+  );
+}
+
 const GENRE_ART: Record<string, string> = { Thriller: "genre-thriller", Family: "genre-family", Drama: "genre-drama", Comedy: "genre-comedy" };
 
 /** Browse by Genre: four artwork tiles that open real genre results. Tiles for genres this profile cannot see are skipped. */
@@ -83,7 +95,7 @@ export function SignupStrip() {
   return (
     <div className="border-y border-line-soft bg-surface">
       <div className={`${WRAP} flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3`}>
-        <p className="text-sm text-text/85"><span className="font-semibold text-text">New to IMAXX TV?</span> <span className="text-muted">Create an account to build My List and get release reminders.</span></p>
+        <p className="text-sm text-text/85"><span className="font-semibold text-text">New to IMAXX TV?</span> <span className="text-muted">{REAL_AUTH ? "Create an account to set up profiles for your family." : "Create an account to build My List and get release reminders."}</span></p>
         <div className="flex gap-2">
           <Link href="/signup" className={`${goldBtn} h-9 px-4 text-[13px]`}>Sign Up</Link>
           <Link href="/login" className={`${ghostBtn} h-9 px-4 text-[13px]`}>Log In</Link>

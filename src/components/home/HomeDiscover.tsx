@@ -23,7 +23,7 @@ export function HomeDiscover({ data, feature, featureLabel, genres }: { data: Ho
               <span className="w-fit rounded-sm bg-amber px-2 py-0.5 text-xs font-bold text-[#14110b]">{featureLabel}</span>
               <h3 className="hero-title text-[clamp(2.6rem,5vw,4.2rem)] font-normal"><Link href={`/title/${f.id}`} className="after:absolute after:inset-0 after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-amber">{f.name}</Link></h3>
               {f.tagline && <p className="line-clamp-2 max-w-md text-sm text-text/80">{f.tagline}</p>}
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-text/70"><span>{f.year}</span><span className="rounded-sm border border-text/35 px-1 text-xs">{ageText(f.ageRating)}</span><span>{f.type === "movie" ? mins(f.runtimeMin) : "Series"}</span><span>{f.genres.slice(0, 3).join(", ")}</span></p>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-text/70">{!!f.year && <span>{f.year}</span>}<span className="rounded-sm border border-text/35 px-1 text-xs">{ageText(f.ageRating)}</span>{(f.type !== "movie" || f.runtimeMin > 0) && <span>{f.type === "movie" ? mins(f.runtimeMin) : "Series"}</span>}<span>{f.genres.slice(0, 3).join(", ")}</span></p>
             </div>
           </article>
         )}

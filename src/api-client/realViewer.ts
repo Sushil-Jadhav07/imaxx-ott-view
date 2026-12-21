@@ -1,19 +1,47 @@
 /**
- * NEXT_PUBLIC_REAL_AUTH=true: account, profile, PIN, device and TV calls go to the real API.
- * The catalogue stays on the demo server (anonymously). Everything that needed a demo login is refused here,
- * so no screen can reach the demo server with it by accident.
+ * NEXT_PUBLIC_REAL_AUTH=true: account, profile, PIN, device, TV, catalogue and search calls go to the real API.
+ * What has no real call yet is refused here, so no screen can reach the demo server with a login or a real title id.
  */
-import type { ProfileInput } from "../contracts";
-import { toDevice, toMe, toProfile, toProfileBody, ratingToAge, type RealMeExtra } from "./adapter";
+import type { HomePayload, ProfileInput, TitleCard } from "../contracts";
+import { toCard, toComingSoonDetail, toDevice, toEpisodes, toHome, toMe, toProfile, toProfileBody, toTitleDetail, type RealMeExtra } from "./adapter";
 import { ApiClientError } from "./core";
 import { getDevice } from "./device";
-import { realApi, realClient } from "./real";
+import { realApi, realClient, type ApiPage } from "./real";
 import { SESSION_END } from "./realCore";
-import { allowed, restrictHome, type Restriction } from "./restrict";
 import type { MeResponse, ViewerApi } from "./viewer";
 
 const activeKey = (userId: string) => `imaxx.activeProfile.${userId}`;
 const soon = (what: string) => (): Promise<never> => Promise.reject(new ApiClientError(501, "coming_soon", `Coming soon: ${what}.`));
+
+/** The largest page each endpoint accepts. */
+const BROWSE_MAX = 60, SEARCH_MAX = 50;
+const SORTS = ["newest", "title", "release"] as const;
+
+/** Menu lists change rarely: keep them for a minute, forget a failed load. */
+function cached<T>(load: () => Promise<T>) {
+  let at = 0, value: Promise<T> | undefined;
+  return () => {
+    if (!value || Date.now() - at > 60_000) {
+      at = Date.now();
+      value = load();
+      value.catch(() => { value = undefined; });
+    }
+    return value;
+  };
+}
+
+/** One page as asked, or as many pages as it takes to reach `want` when that is more than the endpoint gives at once. */
+async function collect(load: (page: number, limit: number) => Promise<ApiPage>, want: number, max: number, page: number) {
+  if (want <= max) return load(page, want);
+  const first = await load(1, max);
+  const items = [...first.items];
+  for (let p = 2; items.length < Math.min(want, first.total); p++) {
+    const next = (await load(p, max)).items;
+    if (!next.length) break;
+    items.push(...next);
+  }
+  return { ...first, items: items.slice(0, want) };
+}
 
 export function withRealAccount(demo: ViewerApi): ViewerApi {
   let last: RealMeExtra | undefined;
@@ -33,18 +61,50 @@ export function withRealAccount(demo: ViewerApi): ViewerApi {
     }
   };
 
-  /** Limits of the active profile, or undefined when there is nothing to hide. */
-  const restriction = async (): Promise<Restriction | undefined> => {
+  /** The profile in use, sent as `x-profile-id`. Signed out, or none picked: the general catalogue. */
+  const profileId = async (): Promise<string | undefined> => {
     if (!realClient.getTokens()) return undefined;
     if (!last) await getMe();
     if (!last) return undefined;
     const id = window.localStorage.getItem(activeKey(last.user.id));
     const p = last.profiles.find((x) => x.id === id);
     if (!p) return undefined;
-    const r = { kids: p.isKids, maxAge: ratingToAge(p.maxAgeRating, p.isKids) };
-    return r.kids || r.maxAge < 18 ? r : undefined;
+    // An unrestricted profile waiting for its PIN counts as not picked. A restricted one is still sent, so its limits are never lifted.
+    return p.requiresPin && !p.isKids && p.maxAgeRating === "A" ? undefined : p.id;
   };
-  const allowedTitles = async (r: Restriction, q: Parameters<ViewerApi["listTitles"]>[0] = {}) => (await demo.listTitles({ ...q, page: 1, limit: 200 })).items.filter((c) => allowed(r, c));
+
+  const genres = cached(() => realApi.genres());
+  const languages = cached(() => realApi.contentLanguages());
+  const categories = cached(() => realApi.categories());
+  /** The screens filter by name (`?genre=Drama`); the API wants a slug or code. */
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+  const homeRows = async (page: "home" | "movies" | "series", pid?: string) => toHome(await realApi.home(page, pid), []).rows;
+  const top10 = async (pid?: string): Promise<TitleCard[]> => (await homeRows("home", pid)).find((r) => r.kind === "top10")?.items ?? [];
+
+  const listTitles: ViewerApi["listTitles"] = async (q) => {
+    const page = q.page ?? 1, want = q.limit ?? 48;
+    const result = (items: TitleCard[], total = items.length) => ({ items, total, page, pageSize: want });
+    const pid = await profileId();
+    if (q.collection === "top10") return result(await top10(pid));
+
+    const genre = q.genre ? (await genres()).find((g) => same(g.name, q.genre!) || g.slug === q.genre)?.slug : undefined;
+    const language = q.language ? (await languages()).find((l) => same(l.name, q.language!) || l.code === q.language)?.code : undefined;
+    if ((q.genre && !genre) || (q.language && !language)) return result([]);
+
+    const filter = { type: q.type === "movie" || q.type === "series" ? q.type : undefined, genre, language, year: q.year } as const;
+    const text = q.q?.trim().slice(0, 100);
+    if (text && text.length < 2) return result([]); // the search endpoint needs two characters
+    try {
+      const r = text
+        ? await collect((p, limit) => realApi.search({ q: text, ...filter, page: p, limit }, pid), want, SEARCH_MAX, page)
+        : await collect((p, limit) => realApi.browse({ ...filter, category: q.category, sort: SORTS.find((s) => s === q.sort) ?? "newest", page: p, limit }, pid), want, BROWSE_MAX, page);
+      return result(r.items.map((c) => toCard(c)), r.total);
+    } catch (e) {
+      if (e instanceof ApiClientError && e.status === 404) return result([]); // unknown category, genre or language
+      throw e;
+    }
+  };
 
   return {
     ...demo,
@@ -111,35 +171,60 @@ export function withRealAccount(demo: ViewerApi): ViewerApi {
     },
     tvExpire: async () => ({ ok: true as const }),
 
-    // ── demo catalogue, filtered for the active profile ──
+    // ── catalogue and search ────────────────────────
     getHome: async () => {
-      const [h, r] = await Promise.all([demo.getHome(), restriction()]);
-      return r ? restrictHome(h, r) : h;
+      const pid = await profileId();
+      const [home, names] = await Promise.all([realApi.home("home", pid), genres().then((g) => g.map((x) => x.name), () => [] as string[])]);
+      return toHome(home, names);
     },
-    listTitles: async (q) => {
-      const r = await restriction();
-      if (!r) return demo.listTitles(q);
-      const items = await allowedTitles(r, q);
-      const page = q.page ?? 1, size = q.limit ?? 48;
-      return { items: items.slice((page - 1) * size, page * size), total: items.length, page, pageSize: size };
-    },
+    getPageRows: async (page): Promise<HomePayload["rows"]> => homeRows(page, await profileId()),
+    listTitles,
     getTitle: async (id) => {
-      const [d, r] = await Promise.all([demo.getTitle(id), restriction()]);
-      if (!r) return d;
-      if (!allowed(r, d.card)) throw new ApiClientError(403, "profile_restricted", "This title is not available on this profile.");
-      return { ...d, similar: d.similar.filter((c) => allowed(r, c)) };
+      const pid = await profileId();
+      let d;
+      try {
+        d = await realApi.title(id, pid);
+      } catch (e) {
+        if (!(e instanceof ApiClientError) || e.code !== "TITLE_NOT_FOUND") throw e;
+        const home = await realApi.home("home", pid).catch(() => undefined);
+        const card = home?.rows.filter((r) => r.type === "coming_soon").flatMap((r) => r.items).find((c) => c.id === id || c.slug === id);
+        if (!card) throw e;
+        return toComingSoonDetail(card);
+      }
+      const titleId = d.id;
+      const [seasons, similar] = await Promise.all([
+        Promise.all((d.type === "series" ? d.seasons : []).map((s) => realApi.episodes(titleId, s.seasonNumber, pid).then(toEpisodes, (e) => {
+          if (e instanceof ApiClientError && e.status === 404) return [];
+          throw e;
+        }))),
+        realApi.similar(titleId, pid).then((list) => list.map((c) => toCard(c)), () => [] as TitleCard[]), // the page works without it
+      ]);
+      return toTitleDetail(d, seasons.flat(), similar);
+    },
+    /** Signed and short-lived, so it is asked for when the trailer is opened. */
+    getTrailer: async (id) => {
+      const t = await realApi.trailer(id, await profileId());
+      return { url: t.hlsUrl, poster: t.thumbnailUrl };
     },
     suggest: async (q) => {
-      const r = await restriction();
-      if (!r) return demo.suggest(q);
-      const items = await allowedTitles(r, q.trim() ? { q } : {});
-      return { titles: items.slice(0, 6).map((c) => ({ id: c.id, name: c.name, poster: c.poster, year: c.year })), people: [], genres: [] };
+      const text = q.trim().slice(0, 100);
+      const pid = await profileId();
+      // Nothing typed yet: the admin's Top 10 stands in for "Popular right now".
+      if (!text) return { titles: (await top10(pid)).slice(0, 6).map((c) => ({ id: c.id, name: c.name, poster: c.poster, year: c.year || undefined })), people: [], genres: [] };
+      const [s, g, l] = await Promise.all([realApi.suggest(text, pid), genres().catch(() => []), languages().catch(() => [])]);
+      const matches = text.length < 2 ? [] : [...g, ...l].map((x) => x.name).filter((n) => n.toLowerCase().includes(text.toLowerCase()));
+      return {
+        titles: s.titles.map((t) => ({ id: t.id, name: t.title, poster: t.posterUrl ?? undefined, year: t.releaseYear ?? undefined })),
+        people: [...new Set(s.people.map((p) => p.name))].map((name) => ({ name, role: "Cast and crew" })),
+        genres: matches,
+      };
     },
-    getReels: async () => {
-      const [reels, r] = await Promise.all([demo.getReels(), restriction()]);
-      if (!r) return reels;
-      const ids = new Set((await allowedTitles(r)).map((c) => c.id));
-      return { items: reels.items.filter((x) => ids.has(x.titleId)) };
+    getFilters: async () => {
+      const pid = await profileId();
+      const [g, l, c, all] = await Promise.all([genres(), languages(), categories(), collect((p, limit) => realApi.browse({ page: p, limit }, pid), 300, BROWSE_MAX, 1)]);
+      // There is no list of years: offer the ones the catalogue has.
+      const years = [...new Set(all.items.map((t) => t.releaseYear).filter((y): y is number => !!y))].sort((a, b) => b - a);
+      return { genres: g.map((x) => x.name), languages: l.map((x) => x.name), categories: c.map((x) => ({ value: x.slug, label: x.name })), years };
     },
 
     // ── no real API yet: never call the demo server with a login ──
@@ -150,10 +235,11 @@ export function withRealAccount(demo: ViewerApi): ViewerApi {
     getReviews: soon("Reviews"), postReview: soon("Reviews"), postReport: soon("Reporting"),
     startPlayback: soon("Playback"), heartbeat: soon("Playback"), stopPlayback: soon("Playback"), stopPlaybackBeacon: () => {},
     getDownloads: soon("Downloads"), startDownload: soon("Downloads"), deleteDownload: soon("Downloads"), expireDownload: soon("Downloads"),
-    likeReel: soon("Liking reels"), getLive: soon("Live"), getLiveList: soon("Live"),
+    getReels: soon("Reels"), likeReel: soon("Liking reels"), getLive: soon("Live"), getLiveList: soon("Live"),
     getPlans: soon("Plans"), getBilling: soon("Billing"), previewPrice: soon("Checkout"), startCheckout: soon("Checkout"), getCheckout: soon("Checkout"),
     confirmCheckout: soon("Checkout"), retryCheckout: soon("Checkout"), downgradePlan: soon("Plans"), mandate: soon("AutoPay"), invoiceUrl: () => "#",
     getRewards: soon("Rewards"), checkIn: soon("Rewards"), redeem: soon("Rewards"), getReferrals: soon("Referrals"),
+    getHelp: async () => ({ faqs: [] }), // the bundled answers describe the demo
     getTickets: soon("Support tickets"), createTicket: soon("Support tickets"), replyTicket: soon("Support tickets"), chat: soon("Help chat"),
     getNotifications: soon("Notifications"), markNotificationsRead: soon("Notifications"),
     devExpireRental: soon("Demo tools"), devFailNextRenewal: soon("Demo tools"), devForceRenewal: soon("Demo tools"), devReset: soon("Demo tools"),

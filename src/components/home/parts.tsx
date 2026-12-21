@@ -70,7 +70,7 @@ export function PosterTile({ card }: { card: TitleCard }) {
           </span>
           <span className="mt-2.5 block px-0.5">
             <span className="block truncate text-[15px] font-semibold text-text">{card.name}</span>
-            <span className="block truncate text-[13px] text-dim">{card.episodeLabel ? <span className="text-amber">{card.episodeLabel}</span> : card.year}{card.language ? ` · ${card.language}` : ""}</span>
+            <span className="block truncate text-[13px] text-dim">{card.episodeLabel ? <span className="text-amber">{card.episodeLabel}</span> : card.year || null}{card.language ? ` · ${card.language}` : ""}</span>
           </span>
         </Link>
         <SaveButton card={card} className="absolute right-2 top-2 opacity-100 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100" />
@@ -92,7 +92,7 @@ export function RankTile({ card, rank }: { card: TitleCard; rank: number }) {
         </span>
         <span className="mt-2.5 block pl-[42%]">
           <span className="block truncate px-0.5 text-[15px] font-semibold text-text">{card.name}</span>
-          <span className="block truncate px-0.5 text-[13px] text-dim">{card.year}{card.language ? ` · ${card.language}` : ""}</span>
+          <span className="block truncate px-0.5 text-[13px] text-dim">{card.year || null}{card.language ? ` · ${card.language}` : ""}</span>
         </span>
       </Link>
     </li>

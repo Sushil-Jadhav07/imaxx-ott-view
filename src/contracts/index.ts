@@ -76,6 +76,8 @@ export interface Episode {
   name: string;
   synopsis: string;
   durationMin: number;
+  /** Real catalogue only; the demo shows the series backdrop. */
+  thumbnail?: string;
   mediaId?: Id;
   introStartSec?: number;
   introEndSec?: number;
@@ -329,6 +331,8 @@ export interface TitleDetail {
   myReview?: Review;
   rent?: { price?: number; hours: number };
   trailer?: { url?: string };
+  /** Real catalogue only: a trailer can be asked for with getTrailer. */
+  hasTrailer?: boolean;
   plans: { cheapest?: Plan };
 }
 export interface BillingOverview {

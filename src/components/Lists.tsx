@@ -86,14 +86,14 @@ export function ComingSoon() {
   return (
     <div className="mx-auto max-w-[1500px] px-4 py-8 sm:px-6 lg:px-10">
       <h1 className="font-display text-5xl sm:text-6xl">Coming soon</h1>
-      <p className="mt-1 text-sm text-muted">{REAL_AUTH ? "Upcoming titles in the demo catalogue. Reminders are coming soon." : "Tap Remind me and the reminder appears in your notifications. Demo: no push is sent."}</p>
+      <p className="mt-1 text-sm text-muted">{REAL_AUTH ? "Upcoming titles on IMAXX TV. Reminders are coming soon." : "Tap Remind me and the reminder appears in your notifications. Demo: no push is sent."}</p>
       {q.isLoading ? <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48" />)}</div>
         : q.error ? <div className="mt-6"><ErrorState message={errMsg(q.error)} onRetry={() => q.refetch()} /></div>
         : !q.data?.length ? <div className="mt-6"><EmptyState icon={<Bell className="size-8" />} title="No upcoming releases">Check back soon.</EmptyState></div>
         : <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{q.data.map((c) => (
           <li key={c.id} className="flex gap-4 rounded-xl border border-line bg-surface p-3">
-            <Link href={`/title/${c.id}`}><img src={c.poster} alt="" className="aspect-[2/3] w-28 rounded-lg object-cover" /></Link>
-            <div className="grid min-w-0 flex-1 content-between gap-3"><div><Link href={`/title/${c.id}`} className="font-semibold hover:text-amber">{c.name}</Link><p className="text-sm text-muted">{c.genres.join(" · ")}</p><p className="mt-1 text-sm text-amber">Releases {fmtDate(c.releaseDate)}</p><p className="mt-1 line-clamp-2 text-xs text-dim">{c.tagline}</p></div><div><RemindButton card={c} /></div></div>
+            <Link href={`/title/${c.id}`}><SafeImg src={c.poster} className="aspect-[2/3] w-28 rounded-lg" /></Link>
+            <div className="grid min-w-0 flex-1 content-between gap-3"><div><Link href={`/title/${c.id}`} className="font-semibold hover:text-amber">{c.name}</Link><p className="text-sm text-muted">{c.genres.join(" · ")}</p>{c.releaseDate && <p className="mt-1 text-sm text-amber">Releases {fmtDate(c.releaseDate)}</p>}<p className="mt-1 line-clamp-2 text-xs text-dim">{c.tagline}</p></div><div><RemindButton card={c} /></div></div>
           </li>))}</ul>}
     </div>
   );

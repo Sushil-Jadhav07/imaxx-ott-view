@@ -26,11 +26,11 @@ export function HomeHero({ banners }: { banners: HomePayload["hero"] }) {
   const resume = !!t && t.progressPct !== undefined && t.progressPct > 0;
   const go = (d: number) => setI((idx + d + n) % n);
   const round = "grid size-10 place-items-center rounded-full border border-white/25 bg-black/40 text-text backdrop-blur transition hover:border-amber hover:text-amber";
-  const meta = t ? [String(t.year), t.type === "movie" ? mins(t.runtimeMin) : "Series", t.genres.slice(0, 3).join(", "), t.language].filter(Boolean) : [];
+  const meta = t ? [t.year ? String(t.year) : "", t.type === "movie" ? (t.runtimeMin ? mins(t.runtimeMin) : "") : "Series", t.genres.slice(0, 3).join(", "), t.language].filter(Boolean) : [];
   return (
     <section aria-roledescription="carousel" aria-label="Featured" className="relative isolate overflow-hidden bg-bg" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       <div className="relative h-[min(82svh,720px)] min-h-[540px]">
-        {!broken[b.id] && <img key={b.id} src={b.image} alt="" onError={() => setBroken((x) => ({ ...x, [b.id]: true }))} fetchPriority="high" className="absolute inset-0 size-full animate-[imaxx-hero-in_.9s_ease-out] object-cover object-[68%_25%] lg:object-[center_22%]" />}
+        {b.image && !broken[b.id] && <img key={b.id} src={b.image} alt="" onError={() => setBroken((x) => ({ ...x, [b.id]: true }))} fetchPriority="high" className="absolute inset-0 size-full animate-[imaxx-hero-in_.9s_ease-out] object-cover object-[68%_25%] lg:object-[center_22%]" />}
         {/* Restrained scrims: black on the text side, a soft top for the header, and a long fade into the page. */}
         <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-bg via-bg/75 via-30% to-transparent to-72% max-lg:via-bg/50" />
         <div aria-hidden className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-bg/70 to-transparent" />

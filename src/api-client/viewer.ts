@@ -18,7 +18,7 @@ export type MeResponse = ({ signedIn: true; real?: RealMeExtra } & Me) | { signe
 
 /** Typed feature methods the Viewer UI depends on. With the real-auth flag on, account calls go to the real API. */
 export function createViewerApi(o: ClientOptions = {}): ViewerApi {
-  // In real mode the demo server only serves the public catalogue, so no demo cookie is sent.
+  // In real mode the demo server only serves app config, so no demo cookie is sent.
   return REAL_AUTH ? withRealAccount(createDemoApi({ ...o, credentials: "omit" })) : createDemoApi(o);
 }
 
@@ -50,10 +50,14 @@ function createDemoApi(o: ClientOptions) {
     removeDevice: (id: string) => r<{ ok: true; signedOut: boolean }>("DELETE", `devices/${id}`),
     // discovery
     getHome: () => r<HomePayload>("GET", "home"),
-    listTitles: (q: { type?: string; genre?: string; language?: string; year?: string; sort?: string; q?: string; collection?: string; page?: number; limit?: number }) => r<Paged<TitleCard>>("GET", `titles${qs(q)}`),
+    /** Real catalogue only: the admin's rows for the Movies and Series pages. The demo has none. */
+    getPageRows: async (_page: "movies" | "series"): Promise<HomePayload["rows"]> => [],
+    /** Real catalogue only: demo titles carry their trailer URL in the title itself. */
+    getTrailer: async (_id: string): Promise<{ url: string; poster?: string } | undefined> => undefined,
+    listTitles: (q: { type?: string; category?: string; genre?: string; language?: string; year?: string; sort?: string; q?: string; collection?: string; page?: number; limit?: number }) => r<Paged<TitleCard>>("GET", `titles${qs(q)}`),
     getTitle: (id: string) => r<TitleDetail>("GET", `titles/${id}`),
     suggest: (q: string) => r<{ titles: { id: string; name: string; poster?: string; year?: number }[]; people: { name: string; role: string }[]; genres: string[] }>("GET", `search/suggest${qs({ q })}`),
-    getFilters: () => r<{ genres: string[]; languages: string[]; years: number[] }>("GET", "meta/filters"),
+    getFilters: () => r<{ genres: string[]; languages: string[]; years: number[]; categories?: { value: string; label: string }[] }>("GET", "meta/filters"),
     getWatchlist: () => r<{ items: TitleCard[] }>("GET", "watchlist"),
     setWatchlist: (id: string, on: boolean) => r<{ inWatchlist: boolean }>(on ? "PUT" : "DELETE", `watchlist/${id}`),
     getHistory: () => r<{ items: HistoryRow[] }>("GET", "history"),
