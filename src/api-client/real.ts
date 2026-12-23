@@ -60,6 +60,62 @@ export interface ApiTrailer { hlsUrl: string; thumbnailUrl: string; durationSeco
 export interface ApiCategory { id: string; name: string; slug: string }
 export interface ApiGenre { id: string; name: string; slug: string }
 export interface CatalogueQuery { category?: string; genre?: string; language?: string; type?: "movie" | "series"; year?: string; page?: number; limit?: number }
+// ── plans, entitlements, checkout, billing (OpenAPI document, "Plans", "Checkout", "Billing" and "Playback" groups) ──
+export type ApiPeriod = "monthly" | "quarterly" | "yearly";
+export type ApiQuality = "480p" | "720p" | "1080p";
+/** Prices are in rupees. */
+export interface ApiPlan {
+  id: string; code: string; name: string; description: string | null; features: string[]; period: ApiPeriod; price: number; originalPrice: number | null;
+  maxScreens: number; maxQuality: ApiQuality; downloadsAllowed: boolean; maxDownloads: number; hasAds: boolean;
+}
+export interface ApiTitleRef { id: string; type: string; title: string; slug: string; posterUrl: string | null }
+export interface ApiEntitlements {
+  subscription: { plan: ApiPlan; startsAt: string; endsAt: string | null; source: string; autoRenew: boolean } | null;
+  upcoming: { plan: ApiPlan; startsAt: string; autoRenew: boolean } | null;
+  rentals: { title: ApiTitleRef; rentedAt: string; expiresAt: string }[];
+  purchases: { title: ApiTitleRef; purchasedAt: string }[];
+}
+export interface ApiCouponQuote {
+  code: string; type: "percent" | "amount" | "free_trial"; description: string | null; plan: ApiPlan;
+  originalPrice: number; discount: number; finalPrice: number; trialDays: number; message: string;
+}
+export interface ApiBreakdown { listPrice: number; discount: number; tax: number; total: number; gstRate: number; pricesIncludeGst: boolean }
+/** What Razorpay Checkout is opened with. `order_id` for a one-time payment, `subscription_id` for AutoPay. */
+export interface ApiRazorpayOptions {
+  key: string; order_id?: string; subscription_id?: string; amount?: number; currency: string; name: string; description: string;
+  prefill: { name: string; email: string; contact: string }; notes: Record<string, unknown>;
+}
+export interface ApiPlanChange {
+  type: "upgrade" | "downgrade"; currentPlan: { id: string; name: string; period: string }; newPlan: { id: string; name: string; period: string };
+  credit: number; chargeNow: number; effectiveAt: string; autoRenew: boolean; newPlanUntil: string | null; nextChargeAt: string | null; renewalAmount: number | null; message: string;
+}
+export interface ApiCheckout {
+  paymentId: string; status: "pending" | "granted"; amount: number; breakdown: ApiBreakdown; autoRenew: boolean; trialDays: number;
+  nextChargeAt?: string; renewalAmount?: number; coinsUsed?: number; coinDiscount?: number; checkout: ApiRazorpayOptions;
+  /** Only on a plan change. */
+  change?: ApiPlanChange;
+}
+export interface ApiVerifyBody { paymentId: string; razorpayPaymentId: string; razorpaySignature: string; razorpayOrderId?: string; razorpaySubscriptionId?: string }
+export interface ApiPayment {
+  id: string; kind: "subscription" | "rental" | "purchase"; purpose: "new" | "renewal" | "trial" | "upgrade" | "downgrade"; item: string;
+  status: "created" | "paid" | "failed" | "refunded" | "partially_refunded"; amount: number; tax: number; discount: number; refunded: number; currency: string;
+  method: string | null; invoiceNumber: string | null; hasInvoice: boolean; failureReason: string | null; paidAt: string | null; createdAt: string;
+}
+export interface ApiBillingPage { items: ApiPayment[]; page: number; limit: number; total: number }
+export interface ApiAutopay {
+  id: string; plan?: { id: string; name: string }; status: string; renews: boolean; nextChargeAt: string | null; accessUntil: string | null; renewalAmount?: number; cancelledAt?: string | null;
+}
+export interface ApiAds { platform: string; enabled: boolean; reason: "plan_without_ads" | "disabled" | "unknown_platform" | null; config: Record<string, unknown> | null }
+export interface ApiPlay {
+  sessionId: string; heartbeatIntervalSeconds: number;
+  title: ApiTitleRef; episode: { id: string; seasonNumber: number; episodeNumber: number; title: string } | null;
+  stream: { hlsUrl: string; thumbnailUrl: string; expiresAt: string; maxQuality: ApiQuality; resolutions: string[] };
+  durationSeconds: number | null; audioTracks: { language: string | null; name: string | null; isDefault: boolean }[];
+  subtitles: { languageCode: string; label: string; url: string }[];
+  markers: { introStartSeconds: number | null; introEndSeconds: number | null; creditsStartSeconds: number | null };
+  resume: { positionSeconds: number } | null; nextEpisode: { id: string; seasonNumber: number; episodeNumber: number; title: string } | null;
+  access: { via: "free" | "subscription" | "rental" | "purchase"; planName: string | null; rentalExpiresAt: string | null }; ads: ApiAds;
+}
 export interface TvCode { code: string; pollToken: string; qrPayload: string; expiresIn: number; pollInterval: number }
 export type TvStatus = { status: "pending" } | { status: "expired" } | ({ status: "approved" } & AuthResult);
 export type PinProof = { currentPin?: string; password?: string; otp?: string };
@@ -151,6 +207,34 @@ export function createRealApi(c: RealClient, store?: KeyStore) {
     categories: () => read<ApiCategory[]>("/categories"),
     genres: () => read<ApiGenre[]>("/genres"),
     contentLanguages: () => read<ApiLanguage[]>("/languages?type=content"),
+
+    // plans and what the viewer owns
+    plans: () => open<ApiPlan[]>("GET", "/plans"),
+    entitlements: () => authed<ApiEntitlements>("GET", "/me/entitlements"),
+    validateCoupon: (code: string, planId: string) => authed<ApiCouponQuote>("POST", "/coupons/validate", { code, planId }),
+
+    // checkout: create the order, open Razorpay with it, then verify what Razorpay returns
+    checkoutSubscription: (b: { planId: string; couponCode?: string; autoRenew?: boolean }) => authed<ApiCheckout>("POST", "/checkout/subscription", b),
+    checkoutRent: (titleId: string) => authed<ApiCheckout>("POST", "/checkout/rent", { titleId }),
+    checkoutBuy: (titleId: string) => authed<ApiCheckout>("POST", "/checkout/buy", { titleId }),
+    verifyPayment: (b: ApiVerifyBody) => authed<ApiPayment>("POST", "/checkout/verify", b),
+    planChangePreview: (planId: string, autoRenew: boolean) => authed<ApiPlanChange>("GET", `/subscriptions/change/preview${qs({ planId, autoRenew: String(autoRenew) })}`),
+    changePlan: (b: { planId: string; autoRenew?: boolean }) => authed<ApiCheckout>("POST", "/subscriptions/change", b),
+
+    // billing
+    billing: (page = 1, limit = 20) => authed<ApiBillingPage>("GET", `/me/billing${qs({ page, limit })}`),
+    invoice: (id: string) => c.request<Blob>("GET", `/me/billing/${encodeURIComponent(id)}/invoice`, { blob: true }),
+    autopay: () => authed<ApiAutopay | null>("GET", "/me/autopay"),
+    cancelAutopay: () => authed<ApiAutopay>("POST", "/me/autopay/cancel"),
+
+    // playback: the server decides who may watch. A profile is required.
+    playTitle: (idOrSlug: string, profileId: string) => c.request<ApiPlay>("GET", `${title(idOrSlug)}/play`, { headers: { "x-profile-id": profileId } }),
+    playEpisode: (id: string, profileId: string) => c.request<ApiPlay>("GET", `/episodes/${encodeURIComponent(id)}/play`, { headers: { "x-profile-id": profileId } }),
+    heartbeat: (sessionId: string) => authed<{ active: true; nextHeartbeatSeconds: number }>("POST", `/playback/sessions/${encodeURIComponent(sessionId)}/heartbeat`),
+    stopSession: (sessionId: string, keepalive = false) => c.request<{ stopped: true }>("DELETE", `/playback/sessions/${encodeURIComponent(sessionId)}`, { keepalive, quiet: true }),
+    stopDevicePlayback: (deviceId: string) => authed<unknown>("DELETE", `/playback/devices/${encodeURIComponent(deviceId)}`),
+    saveProgress: (b: { titleId: string; episodeId?: string; positionSeconds: number; durationSeconds: number }, profileId: string, keepalive = false) =>
+      c.request<{ saved: true; completed: boolean }>("PUT", "/me/progress", { body: b, headers: { "x-profile-id": profileId }, keepalive, quiet: true }),
 
     // public
     languages: async () => {

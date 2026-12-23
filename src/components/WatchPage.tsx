@@ -11,6 +11,8 @@ import { api, errMsg, money, useMe } from "@/lib/client";
 import { RequireAuth } from "./Guard";
 import { PinDialog } from "./PinDialog";
 import { Player } from "./Player";
+import { REAL_AUTH } from "@/lib/flags";
+import { RealDenied } from "./real/RealDenied";
 
 export function WatchPage({ id }: { id: string }) {
   return <RequireAuth profile><WatchInner id={id} /></RequireAuth>;
@@ -36,6 +38,7 @@ function WatchInner({ id }: { id: string }) {
     if (!detail.data || ep || detail.data.title.type !== "series") return;
     const t = detail.data.nextUp?.episodeId ?? detail.data.episodes[0]?.id;
     if (t) router.replace(`/watch/${id}?ep=${t}`);
+    else if (REAL_AUTH) setError(new ApiClientError(400, "EPISODE_REQUIRED", "This series has no episodes you can watch yet."));
   }, [detail.data, ep, id, router]);
   useEffect(() => {
     if (detail.isLoading) return;
@@ -50,6 +53,7 @@ function WatchInner({ id }: { id: string }) {
   const onNext = useCallback((episodeId: string) => { setSrc(null); router.replace(`/watch/${id}?ep=${episodeId}`); }, [id, router]);
 
   if (src) return <Player key={src.sessionId} source={src} backHref={`/title/${id}`} onNext={onNext} offline={!!dl} />;
+  if (error && REAL_AUTH) return <RealDenied e={error} id={id} onRetry={retry} />;
   if (error) return <Denied e={error} id={id} onRetry={retry} pin={pin} setPin={setPin} />;
   return <div className="grid h-dvh place-items-center bg-black" aria-busy="true" aria-label="Starting playback"><div className="grid gap-3 text-center"><Skeleton className="mx-auto h-8 w-56 bg-white/10" /><p className="text-sm text-muted">Checking your access…</p></div></div>;
 }

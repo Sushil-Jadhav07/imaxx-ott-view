@@ -10,6 +10,17 @@ import { OverviewCard } from "../account/pages1";
 import { Card, PageHead } from "../account/AccountShell";
 import { CodeStep } from "./parts";
 import { useLanguages } from "./useLanguages";
+import { useEntitlements } from "./useEntitlements";
+import { periodInfo } from "@/api-client/billing";
+
+/** One line for the account overview, from the same entitlements Plans and My Titles use. */
+function PlanLine() {
+  const ent = useEntitlements();
+  if (ent.isLoading) return <p className="text-sm text-text/80">…</p>;
+  if (ent.error) return <p className="text-sm text-text/80">{errMsg(ent.error)}</p>;
+  const p = ent.data?.plan;
+  return <p className="text-sm text-text/80">{p?.active ? `${p.view.name} (${periodInfo(p.view.period).label.toLowerCase()})${p.endsAt ? `, until ${fmtDate(p.endsAt)}` : ""}.` : "No plan yet."}{ent.data && ent.data.rentals.length + ent.data.purchases.length > 0 ? ` ${ent.data.purchases.length} bought, ${ent.data.rentals.length} rented.` : ""}</p>;
+}
 
 export function RealOverview() {
   const { me, profile } = useMe();
@@ -29,8 +40,8 @@ export function RealOverview() {
         <OverviewCard title="Devices" art="/imaxx/shortcuts/shortcut-new-releases.webp" cta="Manage Devices" href="/account/devices">
           <p className="text-sm text-text/80">{d ? `${d.length} signed-in device${d.length === 1 ? "" : "s"}.` : devices.error ? errMsg(devices.error) : "…"}</p>
         </OverviewCard>
-        <OverviewCard title="Plan" art="/imaxx/shortcuts/shortcut-top-10.webp" cta="About plans" href="/account/plans">
-          <p className="text-sm text-text/80">Plans and billing are coming soon.</p>
+        <OverviewCard title="Plan" art="/imaxx/shortcuts/shortcut-top-10.webp" cta="Plans and billing" href="/account/plans">
+          <PlanLine />
         </OverviewCard>
       </div>
     </>

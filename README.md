@@ -27,7 +27,7 @@ Demo accounts (password `demo1234`): `family@imaxx.demo`, `basic@imaxx.demo`, `n
 
 ## Environment variables
 
-All are optional. Copy `.env.example` to `.env` for local use. Never commit `.env`.
+All are optional. Copy `.env.example` to `.env.local` for local use. Never commit it, and leave it out of any ZIP you hand over: `.env.example` is the only env file that belongs in the source.
 
 | Variable | Effect |
 | --- | --- |
@@ -35,11 +35,13 @@ All are optional. Copy `.env.example` to `.env` for local use. Never commit `.en
 | `IMAXX_SUPPORT_WHATSAPP` | Support number, digits with country code. Empty shows no WhatsApp link |
 | `IMAXX_OTP_TTL_SEC`, `IMAXX_TV_CODE_TTL_SEC` | Demo OTP and TV code lifetimes, default 300 and 120 seconds |
 | `IMAXX_DEMO_DIR`, `IMAXX_DEMO_DB` | Location of the demo store, default `.demo/imaxx-demo.db` |
-| `NEXT_PUBLIC_REAL_AUTH` | `true` uses the real IMAXX API for accounts, catalogue and search. Any other value keeps the whole app on the demo |
-| `NEXT_PUBLIC_API_BASE_URL` | Base URL of the IMAXX API, used when the flag is on |
+| `NEXT_PUBLIC_REAL_AUTH` | `true` uses the real IMAXX API for accounts, catalogue, plans, payments and playback. Any other value keeps the whole app on the demo |
+| `NEXT_PUBLIC_API_BASE_URL` | Base URL of the IMAXX API **including `/api/v1`**, for example `https://imaxx-api-746079734000.asia-south1.run.app/api/v1`. Used when the flag is on |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | OAuth web client id for Google sign-in. Empty hides the button |
 
-`NEXT_PUBLIC_*` values are built into the app: restart `npm run dev` or rebuild after changing them.
+`NEXT_PUBLIC_*` values are built into the app when it starts or builds. After changing one, restart `npm run dev`; for a production run, rebuild with `npm run build` and restart `npm run start`; on Vercel, redeploy.
+
+**Do not use `VITE_API_BASE_URL`.** That is the Admin app's variable (Admin is a Vite project). The Viewer never reads it, so a Viewer `.env` that only has `VITE_API_BASE_URL` runs on the demo. Use the two `NEXT_PUBLIC_*` names above. If the page shows demo accounts and demo titles, the flag was not picked up: check the spelling, and restart.
 
 ## Real API
 
@@ -47,7 +49,10 @@ With `NEXT_PUBLIC_REAL_AUTH=true`:
 
 * **Real API:** email-code, password and Google sign-in, sign-up, email verification, password and account recovery, account settings, account deletion, devices, profiles, parental PIN and TV sign-in.
 * **Catalogue:** Home, Movies, Series, browse, search, title pages, episodes and trailers. All of it works signed out; with a profile picked, its age limit applies.
-* **Shown as coming soon:** watching and live, reels, My List, history, downloads, reviews, plans, billing, rewards, help articles and chat, and notifications.
+* **Plans and payments:** Plans (`/plans`, `/account/plans`) come from the plans an admin created. Subscribing, renting and buying open Razorpay Checkout with what the API returns, and the result is sent to `POST /checkout/verify`. Billing history, invoices, AutoPay and plan changes (with a price preview) are under Account. Use Razorpay **test** keys on the server for testing; the Viewer only receives the public key.
+* **Watching:** the title page offers Play, Subscribe, Rent or Buy from what the viewer owns (`GET /me/entitlements`). Play asks the server (`/titles/{id}/play`, `/episodes/{id}/play`) for a signed HLS link, keeps the screen alive with heartbeats, and frees it on exit.
+* **Shown as coming soon:** live, reels, My List, history, downloads, reviews, rewards, help articles and chat, notifications, and paying from the TV by QR.
+* **Not done yet:** ads. The API sends ad settings with each play; the player does not show ads.
 
 The API has to allow the web address the app runs on (CORS). `http://localhost:3000` is allowed.
 

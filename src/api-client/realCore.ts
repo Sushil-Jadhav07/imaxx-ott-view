@@ -30,6 +30,10 @@ export interface RequestOptions {
   auth?: boolean;
   /** Do not redirect to /login if this call finds the session over (used by logout). */
   quiet?: boolean;
+  /** Answer with the file itself (an invoice PDF) when the call succeeds. Errors are still the JSON envelope. */
+  blob?: boolean;
+  /** Let the request finish while the page unloads (closing the player). */
+  keepalive?: boolean;
 }
 
 const browserLock = <T,>(fn: () => Promise<T>): Promise<T> =>
@@ -75,12 +79,13 @@ export function createRealClient(o: RealClientOptions) {
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     let res: Response;
     try {
-      res = await (o.fetcher ?? fetch)(`${o.baseUrl}${path}`, { method, headers, credentials: "omit", body: opts.body === undefined ? undefined : JSON.stringify(opts.body) });
+      res = await (o.fetcher ?? fetch)(`${o.baseUrl}${path}`, { method, headers, credentials: "omit", keepalive: opts.keepalive, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) });
     } catch {
       const offline = typeof navigator !== "undefined" && navigator.onLine === false;
       throw new ApiClientError(0, "network", offline ? "You are offline. Check your connection and try again."
         : `Could not reach the IMAXX server. If your connection is fine, the server may not allow requests from ${typeof location !== "undefined" ? location.origin : "this site"} (CORS).`);
     }
+    if (opts.blob && res.ok && !/json/i.test(res.headers.get("content-type") ?? "")) return (await res.blob()) as T;
     let json: any;
     try { json = await res.json(); } catch { json = undefined; }
     if (res.ok && json?.success === true) return json.data as T;

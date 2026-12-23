@@ -1,6 +1,8 @@
 /** Maps real API shapes onto the shapes the existing screens already use (`Me`, `Profile`, `Device`, the catalogue). */
-import type { AccessType, Device, Episode, HomePayload, Me, Profile, ProfileInput, TitleCard, TitleDetail, User } from "../contracts";
-import type { AgeRating, ApiCard, ApiDevice, ApiHome, ApiProfile, ApiSeason, ApiTitle, ApiUser, ProfileBody, ProfileList } from "./real";
+import { QUALITIES, type AccessType, type Device, type Episode, type HomePayload, type Me, type PlaybackSource, type Profile, type ProfileInput, type Quality, type TitleCard, type TitleDetail, type User } from "../contracts";
+import type { AgeRating, ApiCard, ApiDevice, ApiHome, ApiPlay, ApiProfile, ApiSeason, ApiTitle, ApiUser, ProfileBody, ProfileList } from "./real";
+
+const QRANK: Record<Quality, number> = { "360p": 1, "480p": 2, "720p": 3, "1080p": 4 };
 
 /** avatar_01 … avatar_12, in order. The first six are the colours the demo already used. */
 export const AVATAR_COLORS = ["#FFB33C", "#3CC7FF", "#7DD87F", "#FF7A8A", "#B28CFF", "#FF9F5A", "#F2D14E", "#4FD1C5", "#F687B3", "#90CDF4", "#B7E36B", "#D9B38C"];
@@ -115,11 +117,34 @@ export function toTitleDetail(d: ApiTitle, episodes: Episode[], similar: TitleCa
       downloadable: d.downloadsAllowed, status: "published", artHue: 0, artStyle: "abstract", aspectRatios: [], audioTypes: [], tags: [], popularity: 0,
       ratingCount: 0, createdAt: d.publishedAt ?? "", updatedAt: d.publishedAt ?? "",
     },
-    access: { allowed: false, action: "blocked" }, inWatchlist: false, reminder: false, plans: {}, hasTrailer: d.hasTrailer,
+    access: { allowed: false, action: "blocked" }, inWatchlist: false, reminder: false, plans: {}, hasTrailer: d.hasTrailer, accessTypes: d.access.types,
   };
 }
 
 /** Scheduled titles appear in the Coming Soon row but have no title page on the server (404), so one is built from the card. */
+/** One play response, as the Player shows it. The stream is a single signed HLS link; the renditions are only the qualities this viewer may pick. */
+export function toPlayback(p: ApiPlay): PlaybackSource {
+  const cap = QRANK[p.stream.maxQuality] ?? 4;
+  const labels = (p.stream.resolutions ?? []).filter((r): r is Quality => (QUALITIES as readonly string[]).includes(r) && QRANK[r as Quality] <= cap);
+  const list: Quality[] = labels.length ? labels : [p.stream.maxQuality];
+  const ep = p.episode; const nx = p.nextEpisode;
+  return {
+    sessionId: p.sessionId,
+    title: { id: p.title.id, name: p.title.title, type: p.title.type === "series" ? "series" : "movie", backdrop: p.stream.thumbnailUrl || p.title.posterUrl || "" },
+    episode: ep ? { id: ep.id, name: ep.title, season: ep.seasonNumber, number: ep.episodeNumber } : undefined,
+    renditions: list.map((label) => ({ label, height: parseInt(label, 10), url: p.stream.hlsUrl, bytes: 0 })),
+    unavailableQualities: [],
+    audioTracks: p.audioTracks.map((a, i) => ({ id: String(i), label: a.name || a.language || `Track ${i + 1}`, lang: a.language ?? "" })),
+    subtitles: p.subtitles.map((s) => ({ id: s.languageCode, lang: s.languageCode, label: s.label, url: s.url, ai: false })),
+    introStartSec: p.markers.introStartSeconds ?? undefined, introEndSec: p.markers.introEndSeconds ?? undefined,
+    resumeSec: p.resume?.positionSeconds ?? 0, durationSec: p.durationSeconds ?? 0,
+    next: nx ? { titleId: p.title.id, episodeId: nx.id, name: nx.title, label: `S${nx.seasonNumber}:E${nx.episodeNumber}` } : undefined,
+    maxQuality: p.stream.maxQuality, expiresAt: p.access.via === "rental" ? p.access.rentalExpiresAt ?? undefined : undefined,
+    watchedTodaySec: 0,
+    hls: { url: p.stream.hlsUrl, expiresAt: p.stream.expiresAt, heartbeatSeconds: p.heartbeatIntervalSeconds, ads: { enabled: p.ads.enabled, reason: p.ads.reason, config: p.ads.config } },
+  };
+}
+
 export const toComingSoonDetail = (c: ApiCard): TitleDetail => toTitleDetail({
   ...c, synopsis: null, releaseDate: null, durationSeconds: null, contentWarnings: [], originalLanguage: null, genres: [], categories: [], languages: [], audioLanguages: [],
   cast: [], crew: [], access: { types: c.accessTypes, rentPrice: null, rentWindowHours: null, buyPrice: null }, downloadsAllowed: false,

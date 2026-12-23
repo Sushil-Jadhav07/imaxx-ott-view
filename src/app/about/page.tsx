@@ -7,7 +7,7 @@ export default function Page() {
       <h1 className="font-display text-5xl sm:text-6xl">About IMAXX TV</h1>
       <p className="mt-3 text-muted">
         IMAXX TV is a streaming service for movies and series. Browse and search the catalogue, watch trailers, and sign in to manage your account,
-        profiles and parental controls. Watching, plans and payments are coming soon.
+        profiles and parental controls. Subscribe, or rent or buy single titles, and watch on your devices.
       </p>
       <h2 className="mt-8 font-semibold">Media and artwork</h2>
       <p className="mt-1 text-sm text-muted">Posters, artwork, descriptions and trailers are provided by IMAXX TV.</p>

@@ -272,6 +272,8 @@ export interface PlaybackSource {
   expiresAt?: Iso;
   watchedTodaySec: number;
   dailyLimitSec?: number;
+  /** Real catalogue only: the stream is one signed HLS playlist (the renditions above only name the qualities on offer). */
+  hls?: { url: string; expiresAt: string; heartbeatSeconds: number; ads: { enabled: boolean; reason: string | null; config: Record<string, unknown> | null } };
 }
 
 /* ───────────── input schemas (forms + server validation) ───────────── */
@@ -333,6 +335,8 @@ export interface TitleDetail {
   trailer?: { url?: string };
   /** Real catalogue only: a trailer can be asked for with getTrailer. */
   hasTrailer?: boolean;
+  /** Real catalogue only: how the title is sold, as the API lists it (free, subscription, rent, buy). */
+  accessTypes?: string[];
   plans: { cheapest?: Plan };
 }
 export interface BillingOverview {

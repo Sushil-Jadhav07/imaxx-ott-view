@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type Hls from "hls.js";
 import { Button, buttonClass, useToast } from "@/ui";
 import { api, timeLeft, useMe } from "@/lib/client";
 
@@ -29,6 +30,8 @@ export function Player({ source, backHref, tv, onExit, onNext, offline }: Props)
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stalls = useRef<number[]>([]);
+  const hlsRef = useRef<Hls | null>(null);
+  const isHls = !!source.hls;
 
   const dataSaver = !!me?.user.dataSaver || (typeof navigator !== "undefined" && !!(navigator as any).connection?.saveData);
   const sorted = [...source.renditions].sort((a, b) => QRANK[a.label] - QRANK[b.label]);
@@ -62,6 +65,7 @@ export function Player({ source, backHref, tv, onExit, onNext, offline }: Props)
   const [pipOk, setPipOk] = useState(false);
   const [castOk, setCastOk] = useState(false);
   const [warnTime, setWarnTime] = useState(false);
+  const [audioIdx, setAudioIdx] = useState(0);
 
   useEffect(() => {
     setPipOk(typeof document !== "undefined" && !!document.pictureInPictureEnabled);
@@ -76,14 +80,57 @@ export function Player({ source, backHref, tv, onExit, onNext, offline }: Props)
   }, []);
   const flash = (t: string) => { setHud(t); setTimeout(() => setHud((h) => (h === t ? "" : h)), 900); };
 
+  /* HLS: one signed playlist. hls.js (or the browser, on Safari) picks the quality; the menu below pins or releases it. */
+  const hlsUrl = source.hls?.url; const hlsExpires = source.hls?.expiresAt;
+  useEffect(() => {
+    const v = video.current; if (!v || !hlsUrl) return;
+    let gone = false; let inst: Hls | undefined; let netRetries = 0;
+    const fail = (message: string, reason = "media_error") => { setBuffering(false); setRevoked((r) => r ?? { reason, message }); };
+    import("hls.js").then(({ default: HlsJs }) => {
+      if (gone) return;
+      if (!HlsJs.isSupported()) {
+        if (v.canPlayType("application/vnd.apple.mpegurl")) { v.setAttribute("data-src", hlsUrl); v.src = hlsUrl; return; }
+        fail("This browser cannot play the video. Try Chrome, Edge, Firefox or Safari."); return;
+      }
+      // Subtitles come from the sidecar WebVTT files, so the playlist's own subtitle tracks are not loaded a second time.
+      inst = new HlsJs({ enableWebVTT: false, enableIMSC1: false, enableCEA708Captions: false, capLevelToPlayerSize: false });
+      hlsRef.current = inst;
+      const cap = QRANK[source.maxQuality] ?? 4;
+      inst.on(HlsJs.Events.MANIFEST_PARSED, (_, d) => {
+        // Never above what the plan allows, even if the playlist lists more.
+        let top = -1; d.levels.forEach((l, i) => { const q = (["360p", "480p", "720p", "1080p"] as const).find((x) => parseInt(x, 10) === l.height); if (q && QRANK[q] <= cap && (top < 0 || l.height > d.levels[top].height)) top = i; });
+        if (top >= 0) inst!.autoLevelCapping = top;
+      });
+      inst.on(HlsJs.Events.AUDIO_TRACK_SWITCHED, (_, d) => setAudioIdx(d.id));
+      inst.on(HlsJs.Events.LEVEL_SWITCHED, (_, d) => { const h = inst!.levels[d.level]?.height; const i = sorted.findIndex((r) => r.height === h); if (i >= 0) setAutoIdx(i); });
+      inst.on(HlsJs.Events.ERROR, (_, data) => {
+        if (!data.fatal) return;
+        const expired = hlsExpires && Date.parse(hlsExpires) < Date.now();
+        if (expired) { fail("Your viewing link has expired. Play again to carry on from where you stopped.", "session_ended"); return; }
+        if (data.type === HlsJs.ErrorTypes.NETWORK_ERROR && netRetries++ < 3) { inst!.startLoad(); return; }
+        if (data.type === HlsJs.ErrorTypes.MEDIA_ERROR && netRetries++ < 3) { inst!.recoverMediaError(); return; }
+        fail("This video could not be loaded. Check your connection and try again.");
+      });
+      inst.attachMedia(v); inst.loadSource(hlsUrl);
+    }).catch(() => fail("The video player could not start. Check your connection and try again."));
+    return () => { gone = true; inst?.destroy(); hlsRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hlsUrl]);
+  useEffect(() => {
+    const h = hlsRef.current; if (!h) return;
+    if (quality === "auto") { h.currentLevel = -1; return; }
+    const i = h.levels.findIndex((l) => l.height === parseInt(quality, 10)); if (i >= 0) h.currentLevel = i;
+  }, [quality]);
+  const pickAudio = (i: number) => { setAudioIdx(i); const h = hlsRef.current; if (h && h.audioTracks.length > i) h.audioTrack = i; };
+
   /* source switching keeps position and play state */
   useEffect(() => {
-    const v = video.current; if (!v) return;
+    const v = video.current; if (!v || isHls) return;
     if (v.getAttribute("data-src") === active.url) return;
     if (v.getAttribute("data-src")) { seekTo.current = v.currentTime; wasPlaying.current = !v.paused; }
     v.setAttribute("data-src", active.url);
     v.src = active.url; v.load(); setBuffering(true);
-  }, [active.url]);
+  }, [active.url, isHls]);
 
   const onLoaded = () => {
     const v = video.current!;
@@ -111,12 +158,14 @@ export function Player({ source, backHref, tv, onExit, onNext, offline }: Props)
     const v = video.current; if (!v || !isFinite(v.duration)) return;
     const now = Date.now(); const delta = v.paused && !force ? 0 : Math.min(30, (now - lastBeat.current) / 1000); lastBeat.current = now;
     try {
-      const r = await api.heartbeat({ sessionId: source.sessionId, positionSec: v.currentTime, durationSec: v.duration, deltaSec: v.paused ? 0 : delta });
+      const r = await api.heartbeat({ sessionId: source.sessionId, positionSec: v.currentTime, durationSec: v.duration, deltaSec: v.paused ? 0 : delta, force });
       if (!r.ok && r.revoked) { v.pause(); setRevoked({ reason: r.revoked, message: r.message ?? "Playback ended." }); }
       if (r.warnScreenTime) setWarnTime(true);
     } catch { /* offline: keep playing, retry on next tick */ }
   }, [source.sessionId]);
-  useEffect(() => { const t = setInterval(() => beat(), 10_000); return () => clearInterval(t); }, [beat]);
+  // Every 10 s (resume point and screen-time checks). When the server asks for a shorter session heartbeat than that, follow the server.
+  const tickMs = Math.max(1000, Math.min(10, source.hls?.heartbeatSeconds || 10) * 1000);
+  useEffect(() => { const t = setInterval(() => beat(), tickMs); return () => clearInterval(t); }, [beat, tickMs]);
 
   /* rental countdown and end-of-playback persistence */
   useEffect(() => {
@@ -206,7 +255,7 @@ export function Player({ source, backHref, tv, onExit, onNext, offline }: Props)
         onLoadedMetadata={onLoaded} onPlay={() => { setPlaying(true); setEnded(false); setNextIn(null); lastBeat.current = Date.now(); bump(); }} onPause={() => { setPlaying(false); setShow(true); beat(true); }}
         onTimeUpdate={(e) => { setCur(e.currentTarget.currentTime); const b = e.currentTarget.buffered; setBuffered(b.length ? b.end(b.length - 1) : 0); }}
         onProgress={(e) => { const b = e.currentTarget.buffered; setBuffered(b.length ? b.end(b.length - 1) : 0); }}
-        onWaiting={() => { setBuffering(true); if (quality === "auto") { const now = Date.now(); stalls.current = [...stalls.current.filter((t) => now - t < 20_000), now]; if (stalls.current.length >= 3 && autoIdx > 0) { setAutoIdx((i) => i - 1); stalls.current = []; } } }}
+        onWaiting={() => { setBuffering(true); if (quality === "auto" && !isHls) { const now = Date.now(); stalls.current = [...stalls.current.filter((t) => now - t < 20_000), now]; if (stalls.current.length >= 3 && autoIdx > 0) { setAutoIdx((i) => i - 1); stalls.current = []; } } }}
         onPlaying={() => setBuffering(false)} onCanPlay={() => setBuffering(false)} onRateChange={(e) => setRate(e.currentTarget.playbackRate)}
         onEnded={() => { setEnded(true); setPlaying(false); setShow(true); beat(true); if (source.next && autoNext) setNextIn(5); }}
         onClick={(e) => { if ((e as any).detail > 0 && !("ontouchstart" in window)) toggle(); }}
@@ -255,7 +304,7 @@ export function Player({ source, backHref, tv, onExit, onNext, offline }: Props)
             <button onClick={castOk ? cast : () => toast("Casting needs Chrome or Edge with a Cast-capable TV on your network. Not available in this browser.", "info" as never)} aria-disabled={!castOk} title={castOk ? "Cast to a TV" : "Casting is not supported in this browser"} className={`${ctl} ${castOk ? "" : "opacity-40"}`} aria-label="Cast to a TV"><Cast className="size-5" /></button>
             <button onClick={() => { setLocked(true); setShow(false); setMenu(null); }} className={`${ctl} sm:hidden`} aria-label="Lock screen"><Lock className="size-5" /></button>
             <button onClick={toggleFull} className={ctl} aria-label={full ? "Exit full screen" : "Full screen"}>{full ? <Minimize className="size-5" /> : <Maximize className="size-5" />}</button>
-            {menu && <SettingsMenu {...{ menu, setMenu, quality, active: active.label, sorted, source, chooseQuality, rate, setRate: (r: number) => { video.current!.playbackRate = r; setRate(r); setMenu(null); }, capId, setCapId, capSize, setCapSize, dataSaver, autoNext, setAutoNext: (v: boolean) => { setAutoNext(v); try { localStorage.setItem("imaxx_autoplay", v ? "1" : "0"); } catch { /* ignore */ } }, offline, maxQ: source.maxQuality, castOk, pipOk }} />}
+            {menu && <SettingsMenu {...{ menu, setMenu, quality, active: active.label, sorted, source, chooseQuality, rate, setRate: (r: number) => { video.current!.playbackRate = r; setRate(r); setMenu(null); }, capId, setCapId, capSize, setCapSize, dataSaver, autoNext, setAutoNext: (v: boolean) => { setAutoNext(v); try { localStorage.setItem("imaxx_autoplay", v ? "1" : "0"); } catch { /* ignore */ } }, offline, maxQ: source.maxQuality, castOk, pipOk, hls: isHls, audioIdx, pickAudio }} />}
           </div>
         </div>
       </div>
@@ -298,6 +347,7 @@ function Revoked({ r, source, backHref, tv, onExit }: { r: { reason: string; mes
         <p className="font-display text-5xl">{rental ? "Your rental has ended" : "Playback stopped"}</p>
         <p className="text-white/80">{r.message}</p>
         <div className="flex flex-wrap justify-center gap-3">
+          {r.reason === "session_ended" && <Button size="lg" onClick={() => window.location.reload()} data-testid="play-again">Play again</Button>}
           {rental && <Link href={`/title/${source.title.id}`} className={buttonClass("primary", "lg")}>Rent or buy again</Link>}
           {(r.reason === "device_removed" || r.reason === "signed_out") && <Link href="/login" className={buttonClass("primary", "lg")}>Sign in again</Link>}
           {tv ? <Button size="lg" variant="outline" onClick={onExit}>Back</Button> : <Link href={backHref} className={buttonClass("outline", "lg")}>Back to title</Link>}
@@ -309,7 +359,7 @@ function Revoked({ r, source, backHref, tv, onExit }: { r: { reason: string; mes
 
 function SettingsMenu(p: {
   menu: Exclude<Menu, null>; setMenu: (m: Menu) => void; quality: "auto" | Quality; active: Quality; sorted: PlaybackSource["renditions"]; source: PlaybackSource; chooseQuality: (q: "auto" | Quality) => void; rate: number; setRate: (r: number) => void;
-  capId: string | null; setCapId: (id: string | null) => void; capSize: keyof typeof SIZES; setCapSize: (s: keyof typeof SIZES) => void; dataSaver: boolean; autoNext: boolean; setAutoNext: (v: boolean) => void; offline?: boolean; maxQ: Quality; castOk: boolean; pipOk: boolean;
+  capId: string | null; setCapId: (id: string | null) => void; capSize: keyof typeof SIZES; setCapSize: (s: keyof typeof SIZES) => void; dataSaver: boolean; autoNext: boolean; setAutoNext: (v: boolean) => void; offline?: boolean; maxQ: Quality; castOk: boolean; pipOk: boolean; hls: boolean; audioIdx: number; pickAudio: (i: number) => void;
 }) {
   const row = "flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50";
   const have = new Set(p.sorted.map((r) => r.label));
@@ -332,7 +382,7 @@ function SettingsMenu(p: {
           <div className="my-1 border-t border-white/10" />
           <p className="flex items-start gap-2 px-3 py-2 text-xs text-white/60"><Zap className="mt-0.5 size-3.5 shrink-0 text-amber" aria-hidden /><span>Data saver is <strong>{p.dataSaver ? "on" : "off"}</strong>{p.dataSaver ? ": Auto starts at the lowest quality." : ". Turn it on in Account > Settings."}</span></p>
           <button role="menuitemcheckbox" aria-checked={p.autoNext} className={row} onClick={() => p.setAutoNext(!p.autoNext)}><span>Autoplay next episode</span><span className={p.autoNext ? "text-amber" : "text-white/40"}>{p.autoNext ? "On" : "Off"}</span></button>
-          <p className="flex items-start gap-2 px-3 py-1.5 text-[11px] text-white/45"><Smartphone className="mt-0.5 size-3 shrink-0" aria-hidden />Demo stream: unprotected sample clip, no DRM. Casting {p.castOk ? "is available" : "is unavailable here"}; picture-in-picture {p.pipOk ? "is available" : "is unavailable here"}.</p>
+          <p className="flex items-start gap-2 px-3 py-1.5 text-[11px] text-white/45"><Smartphone className="mt-0.5 size-3 shrink-0" aria-hidden />{p.hls ? "" : "Demo stream: unprotected sample clip, no DRM. "}Casting {p.castOk ? "is available" : "is unavailable here"}; picture-in-picture {p.pipOk ? "is available" : "is unavailable here"}.</p>
         </>
       )}
       {p.menu === "speed" && (<><p className="px-3 py-1 text-xs text-white/50">Playback speed</p>{RATES.map((r) => <button key={r} role="menuitemradio" aria-checked={p.rate === r} className={row} onClick={() => p.setRate(r)}>{r === 1 ? "Normal" : `${r}x`}{p.rate === r && <Check className="size-4 text-amber" />}</button>)}</>)}
@@ -349,7 +399,9 @@ function SettingsMenu(p: {
       {p.menu === "audio" && (
         <>
           <p className="px-3 py-1 text-xs text-white/50">Audio language</p>
-          {p.source.audioTracks.map((a, i) => <div key={a.id} role="menuitemradio" aria-checked={i === 0} className={row.replace("hover:bg-white/10", "")}>{a.label}{i === 0 && <Check className="size-4 text-amber" />}</div>)}
+          {p.source.audioTracks.map((a, i) => p.hls
+            ? <button key={a.id} role="menuitemradio" aria-checked={i === p.audioIdx} className={row} onClick={() => p.pickAudio(i)}>{a.label}{i === p.audioIdx && <Check className="size-4 text-amber" />}</button>
+            : <div key={a.id} role="menuitemradio" aria-checked={i === 0} className={row.replace("hover:bg-white/10", "")}>{a.label}{i === 0 && <Check className="size-4 text-amber" />}</div>)}
           {p.source.audioTracks.length < 2 && <p className="px-3 py-2 text-xs text-white/55">This source has a single audio track. Alternate languages appear here when the uploaded video contains them.</p>}
         </>
       )}

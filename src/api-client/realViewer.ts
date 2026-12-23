@@ -3,7 +3,7 @@
  * What has no real call yet is refused here, so no screen can reach the demo server with a login or a real title id.
  */
 import type { HomePayload, ProfileInput, TitleCard } from "../contracts";
-import { toCard, toComingSoonDetail, toDevice, toEpisodes, toHome, toMe, toProfile, toProfileBody, toTitleDetail, type RealMeExtra } from "./adapter";
+import { toCard, toComingSoonDetail, toDevice, toEpisodes, toHome, toMe, toPlayback, toProfile, toProfileBody, toTitleDetail, type RealMeExtra } from "./adapter";
 import { ApiClientError } from "./core";
 import { getDevice } from "./device";
 import { realApi, realClient, type ApiPage } from "./real";
@@ -43,8 +43,14 @@ async function collect(load: (page: number, limit: number) => Promise<ApiPage>, 
   return { ...first, items: items.slice(0, want) };
 }
 
+/** What is known about a playing session, so heartbeats and the final stop can be sent without asking the Player. */
+interface Session { titleId: string; episodeId?: string; profileId: string; nextBeat: number; lastProgress: number }
+const SESSION_ENDED_MESSAGE = "Your viewing session ended. It may have expired, or this account started playing on this device somewhere else. Play again to carry on from where you stopped.";
+const PROGRESS_EVERY_MS = 15_000; // PUT /me/progress: "every ~15 s while playing, and on pause / exit"
+
 export function withRealAccount(demo: ViewerApi): ViewerApi {
   let last: RealMeExtra | undefined;
+  const sessions = new Map<string, Session>();
   const polls = new Map<string, string>(); // TV code -> pollToken. Memory only: it is a secret.
 
   const getMe = async (): Promise<MeResponse> => {
@@ -71,6 +77,17 @@ export function withRealAccount(demo: ViewerApi): ViewerApi {
     if (!p) return undefined;
     // An unrestricted profile waiting for its PIN counts as not picked. A restricted one is still sent, so its limits are never lifted.
     return p.requiresPin && !p.isKids && p.maxAgeRating === "A" ? undefined : p.id;
+  };
+
+  /** Player closed: save where it stopped, then free the screen. Safe to call twice. */
+  const release = async (sessionId: string, at: { positionSec?: number; durationSec?: number }, keepalive: boolean) => {
+    const s = sessions.get(sessionId);
+    if (!s) return;
+    sessions.delete(sessionId);
+    if (at.positionSec !== undefined && at.durationSec && at.durationSec > 0) {
+      realApi.saveProgress({ titleId: s.titleId, episodeId: s.episodeId, positionSeconds: Math.floor(at.positionSec), durationSeconds: Math.floor(at.durationSec) }, s.profileId, keepalive).catch(() => {});
+    }
+    await realApi.stopSession(sessionId, keepalive).catch(() => {}); // the server also frees a screen that stops sending heartbeats
   };
 
   const genres = cached(() => realApi.genres());
@@ -201,6 +218,42 @@ export function withRealAccount(demo: ViewerApi): ViewerApi {
       ]);
       return toTitleDetail(d, seasons.flat(), similar);
     },
+    // ── playback: the server decides access, screens and the stream ──
+    startPlayback: async (b) => {
+      if (!realClient.getTokens()) throw new ApiClientError(401, "UNAUTHORIZED", "Please log in to watch.");
+      const pid = await profileId();
+      if (!pid) throw new ApiClientError(400, "PROFILE_REQUIRED", "Choose who is watching first.");
+      const p = b.episodeId ? await realApi.playEpisode(b.episodeId, pid) : await realApi.playTitle(b.titleId, pid);
+      sessions.set(p.sessionId, { titleId: p.title.id, episodeId: p.episode?.id, profileId: pid, nextBeat: Date.now() + (p.heartbeatIntervalSeconds || 60) * 1000, lastProgress: Date.now() });
+      return toPlayback(p);
+    },
+    /** The Player calls this every few seconds. The resume point goes every ~15 s and the session keep-alive at the interval the server asked for. */
+    heartbeat: async (b) => {
+      const s = sessions.get(b.sessionId);
+      if (!s) return { ok: false, revoked: "session_ended", message: SESSION_ENDED_MESSAGE };
+      const now = Date.now();
+      if (b.durationSec > 0 && (b.force || now - s.lastProgress >= PROGRESS_EVERY_MS)) {
+        s.lastProgress = now;
+        realApi.saveProgress({ titleId: s.titleId, episodeId: s.episodeId, positionSeconds: Math.floor(b.positionSec), durationSeconds: Math.floor(b.durationSec) }, s.profileId).catch(() => {}); // a missed save is retried at the next beat
+      }
+      if (now >= s.nextBeat) {
+        try {
+          const r = await realApi.heartbeat(b.sessionId);
+          s.nextBeat = Date.now() + Math.max(5, r.nextHeartbeatSeconds || 60) * 1000;
+        } catch (e) {
+          if (e instanceof ApiClientError && (e.status === 410 || e.code === "SESSION_ENDED")) {
+            sessions.delete(b.sessionId);
+            return { ok: false, revoked: "session_ended", message: SESSION_ENDED_MESSAGE };
+          }
+          throw e;
+        }
+      }
+      return { ok: true };
+    },
+    stopPlayback: async (b) => { await release(b.sessionId, b, false); return { ok: true as const }; },
+    /** Runs while the page is closing as well, so the calls are allowed to finish after it. */
+    stopPlaybackBeacon: (b) => { void release(b.sessionId, b, true); },
+
     /** Signed and short-lived, so it is asked for when the trailer is opened. */
     getTrailer: async (id) => {
       const t = await realApi.trailer(id, await profileId());
@@ -233,9 +286,9 @@ export function withRealAccount(demo: ViewerApi): ViewerApi {
     getProfileActivity: soon("Watch activity"),
     getWatchlist: soon("My List"), setWatchlist: soon("My List"), getHistory: soon("Watch history"), setReminder: soon("Reminders"),
     getReviews: soon("Reviews"), postReview: soon("Reviews"), postReport: soon("Reporting"),
-    startPlayback: soon("Playback"), heartbeat: soon("Playback"), stopPlayback: soon("Playback"), stopPlaybackBeacon: () => {},
     getDownloads: soon("Downloads"), startDownload: soon("Downloads"), deleteDownload: soon("Downloads"), expireDownload: soon("Downloads"),
     getReels: soon("Reels"), likeReel: soon("Liking reels"), getLive: soon("Live"), getLiveList: soon("Live"),
+    // Plans, checkout and billing have their own real screens (components/real) that call realApi directly. These demo shapes have no real counterpart.
     getPlans: soon("Plans"), getBilling: soon("Billing"), previewPrice: soon("Checkout"), startCheckout: soon("Checkout"), getCheckout: soon("Checkout"),
     confirmCheckout: soon("Checkout"), retryCheckout: soon("Checkout"), downgradePlan: soon("Plans"), mandate: soon("AutoPay"), invoiceUrl: () => "#",
     getRewards: soon("Rewards"), checkIn: soon("Rewards"), redeem: soon("Rewards"), getReferrals: soon("Referrals"),

@@ -67,7 +67,7 @@ function createDemoApi(o: ClientOptions) {
     postReport: (b: ReportInput) => r<{ message: string }>("POST", "reports", b),
     // playback
     startPlayback: (b: { titleId: string; episodeId?: string; downloadId?: string }) => r<PlaybackSource>("POST", "playback/start", b),
-    heartbeat: (b: { sessionId: string; positionSec: number; durationSec: number; deltaSec?: number }) =>
+    heartbeat: (b: { sessionId: string; positionSec: number; durationSec: number; deltaSec?: number; /** pause, end or exit: save the position now */ force?: boolean }) =>
       r<{ ok: boolean; revoked?: string; message?: string; watchedTodaySec?: number; completed?: boolean; warnScreenTime?: boolean }>("POST", "playback/heartbeat", b),
     stopPlayback: (b: { sessionId: string; positionSec?: number; durationSec?: number }) => r<{ ok: true }>("POST", "playback/stop", b),
     stopPlaybackBeacon: (b: { sessionId: string; positionSec?: number; durationSec?: number }) => { try { navigator.sendBeacon(`${base}/playback/stop`, new Blob([JSON.stringify(b)], { type: "application/json" })); } catch { /* ignore */ } },

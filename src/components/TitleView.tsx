@@ -10,6 +10,7 @@ import { ageText, api, errMsg, fmtDate, getNetwork, mins, money, timeLeft, useMe
 import { REAL_AUTH } from "@/lib/flags";
 import { PinDialog } from "./PinDialog";
 import { ApiTrailer } from "./real/TrailerVideo";
+import { RealTitleActions } from "./real/RealTitleActions";
 import { HRail, PosterTile, SafeImg, WRAP } from "./home/parts";
 import { RemindButton, SaveButton } from "./TitleCard";
 
@@ -71,7 +72,7 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
               {t.comingSoon ? (
                 <><RemindButton card={d.card} variant="solid" next={`/title/${t.id}`} />{t.releaseDate && <span className="text-sm text-muted">Releases {fmtDate(t.releaseDate)}</span>}</>
               ) : REAL_AUTH ? (
-                <p role="status" data-testid="watch-soon" className="rounded-md border border-amber/40 bg-amber/10 px-4 py-3 text-sm text-amber">Watching is coming soon.</p>
+                <RealTitleActions d={d} signedIn={signedIn} />
               ) : a.allowed ? (
                 <Link href={playHref} data-testid="play-link" className={buttonClass("primary", "lg", "min-w-40")}><Play className="size-5 fill-current" aria-hidden />{a.action === "resume" ? "Resume" : "Play"}{isSeries && d.nextUp ? <span className="text-xs font-medium opacity-80">{d.nextUp.label.split(" ")[0]}</span> : null}</Link>
               ) : a.action === "login" ? (
@@ -126,14 +127,14 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
                   const pct = here ? Math.min(100, Math.round((d.progress!.positionSec / Math.max(1, e.durationMin * 60)) * 100)) : 0;
                   return (
                     <li key={e.id}>
-                      <Link href={a.allowed && !REAL_AUTH ? `/watch/${t.id}?ep=${e.id}` : "#"} aria-disabled={!a.allowed || REAL_AUTH} tabIndex={REAL_AUTH ? -1 : undefined} className={`group grid grid-cols-[112px_1fr] items-center gap-3 overflow-hidden rounded-xl border border-line bg-surface p-2 transition sm:grid-cols-[200px_1fr_auto] sm:gap-5 sm:p-2.5 ${REAL_AUTH ? "pointer-events-none" : a.allowed ? "hover:border-amber/60" : "pointer-events-none opacity-60"}`}>
+                      <Link href={REAL_AUTH ? (signedIn ? `/watch/${t.id}?ep=${e.id}` : `/login?next=${encodeURIComponent(`/title/${t.id}`)}`) : a.allowed ? `/watch/${t.id}?ep=${e.id}` : "#"} aria-disabled={!REAL_AUTH && !a.allowed} className={`group grid grid-cols-[112px_1fr] items-center gap-3 overflow-hidden rounded-xl border border-line bg-surface p-2 transition sm:grid-cols-[200px_1fr_auto] sm:gap-5 sm:p-2.5 ${REAL_AUTH || a.allowed ? "hover:border-amber/60" : "pointer-events-none opacity-60"}`}>
                         <span className="relative block aspect-video overflow-hidden rounded-lg bg-surface-3"><SafeImg src={e.thumbnail ?? t.backdrop} className="size-full" /><span aria-hidden className="absolute inset-0 grid place-items-center bg-black/25 opacity-0 transition group-hover:opacity-100"><Play className="size-7 fill-current text-amber" /></span></span>
                         <span className="min-w-0">
                           <span className="flex items-baseline gap-2"><span className="font-display text-xl text-amber">E{e.number}</span><span className="truncate font-semibold">{e.name}</span>{e.durationMin > 0 && <span className="shrink-0 text-sm text-dim">{e.durationMin}m</span>}</span>
                           <span className="mt-1 line-clamp-2 text-sm text-muted">{e.synopsis}</span>
                           {here && <span className="mt-2 flex items-center gap-3 text-xs text-muted"><span className="h-1 max-w-sm flex-1 overflow-hidden rounded-full bg-text/15"><span className="block h-full bg-amber" style={{ width: `${pct}%` }} /></span>{Math.max(0, e.durationMin - Math.round(d.progress!.positionSec / 60))}m left</span>}
                         </span>
-                        <span hidden={REAL_AUTH} className={`${REAL_AUTH ? "!hidden" : here ? "col-span-2 sm:col-span-1" : "hidden sm:inline-flex"} ${buttonClass(here ? "primary" : "outline", "md", "min-w-28 justify-self-end")}`}>{done ? <Check className="size-4" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}{here ? "Resume" : done ? "Watched" : "Play"}</span>
+                        <span className={`${here ? "col-span-2 sm:col-span-1" : "hidden sm:inline-flex"} ${buttonClass(here ? "primary" : "outline", "md", "min-w-28 justify-self-end")}`}>{done ? <Check className="size-4" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}{here ? "Resume" : done ? "Watched" : "Play"}</span>
                       </Link>
                     </li>
                   );
