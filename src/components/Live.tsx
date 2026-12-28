@@ -8,17 +8,17 @@ import type { LiveRow } from "@/api-client";
 import { RequireAuth } from "./Guard";
 import { goldBtn, PageBand, SafeImg, WRAP } from "./home/parts";
 
-const dShort = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "");
-const tShort = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }).toLowerCase() : "");
+export const dShort = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "");
+export const tShort = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }).toLowerCase() : "");
 
 /** Red is reserved for the real Live status. Everything else uses gold or neutral outlines. */
-function Status({ s }: { s: LiveRow["status"] }) {
+export function Status({ s }: { s: LiveRow["status"] }) {
   if (s === "live") return <span className="inline-flex items-center gap-1.5 rounded-md bg-red-600 px-2.5 py-1 text-xs font-bold tracking-wide text-white"><span className="size-1.5 rounded-full bg-white" aria-hidden />LIVE</span>;
   const cls = s === "scheduled" ? "border-amber/70 text-amber" : "border-line text-muted";
   return <span className={`inline-flex rounded-md border px-2.5 py-1 text-xs font-semibold ${cls}`}>{s === "scheduled" ? "Scheduled" : s === "ended" ? "Ended" : "Offline"}</span>;
 }
 
-function EventCard({ l }: { l: LiveRow }) {
+export function EventCard({ l }: { l: LiveRow }) {
   return (
     <Link href={`/live/${l.id}`} className="group grid grid-cols-[38%_1fr] overflow-hidden rounded-xl border border-line bg-surface transition hover:border-amber/70 focus-visible:outline-offset-2">
       <span className="relative block min-h-[120px] bg-surface-3"><SafeImg src={l.poster} className="absolute inset-0 size-full transition duration-500 group-hover:scale-105" /></span>
@@ -41,7 +41,10 @@ function ListInner() {
   const q = useQuery({ queryKey: ["live"], queryFn: api.getLiveList, refetchInterval: 15000 });
   if (q.isLoading) return <div className="p-6"><Skeleton className="h-[360px]" /></div>;
   if (q.error) return <div className="mx-auto max-w-xl p-6"><ErrorState message={errMsg(q.error)} onRetry={() => q.refetch()} /></div>;
-  const items = q.data!.items;
+  return <LiveListView items={q.data!.items} />;
+}
+/** The Live screen for a list of events, shared by the demo and the real API. */
+export function LiveListView({ items }: { items: LiveRow[] }) {
   const live = items.filter((l) => l.status === "live");
   const upcoming = items.filter((l) => l.status === "scheduled").sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt));
   const past = items.filter((l) => l.status === "ended" || l.status === "offline").sort((a, b) => Date.parse(b.scheduledAt) - Date.parse(a.scheduledAt));

@@ -54,7 +54,7 @@ const PROGRESS_EVERY_MS = 15_000; // PUT /me/progress: "every ~15 s while playin
 export function withRealAccount(demo: ViewerApi): ViewerApi {
   let last: RealMeExtra | undefined;
   const sessions = new Map<string, Session>();
-  const polls = new Map<string, string>(); // TV code -> pollToken. Memory only: it is a secret.
+  const polls = new Map<string, string>(); // TV code shown on screen -> deviceCode. Memory only: the deviceCode is a secret.
 
   const getMe = async (): Promise<MeResponse> => {
     // `last` is only cleared once we know nobody is signed in, so a refetch in flight never lifts a Kids filter.
@@ -169,19 +169,19 @@ export function withRealAccount(demo: ViewerApi): ViewerApi {
 
     // ── TV sign-in ──────────────────────────────────
     tvCreatePairing: async () => {
-      const t = await realApi.tvCode();
-      polls.set(t.code, t.pollToken);
-      return { id: t.code, code: t.code, ttlSec: t.expiresIn, expiresAt: new Date(Date.now() + t.expiresIn * 1000).toISOString(), qrPayload: t.qrPayload, pollSec: t.pollInterval };
+      const t = await realApi.deviceCode();
+      polls.set(t.userCode, t.deviceCode);
+      return { id: t.userCode, code: t.userCode, ttlSec: t.expiresIn, expiresAt: new Date(Date.now() + t.expiresIn * 1000).toISOString(), qrPayload: t.verificationUrlComplete, verificationUrl: t.verificationUrl, pollSec: t.interval };
     },
     tvPoll: async (id) => {
-      const pollToken = polls.get(id);
-      if (!pollToken) return { status: "expired" as const };
+      const deviceCode = polls.get(id);
+      if (!deviceCode) return { status: "expired" as const };
       try {
-        const r = await realApi.tvStatus(id, pollToken);
+        const r = await realApi.deviceToken(deviceCode);
         if (r.status !== "pending") polls.delete(id);
         return { status: r.status };
       } catch (e) {
-        if (e instanceof ApiClientError && (e.code === "TV_POLL_TOKEN_INVALID" || e.code === "TV_CODE_INVALID")) return { status: "expired" as const };
+        if (e instanceof ApiClientError && (e.status === 400 || e.status === 403)) polls.delete(id); // this code will never work: the screen shows the reason and offers a new one
         throw e;
       }
     },

@@ -173,14 +173,19 @@ function MyListButton({ card, inList: demoInList }: { card: TitleDetail["card"];
 }
 
 function CastCrew({ t }: { t: TitleDetail["title"] }) {
-  const people = [...t.cast.map((c) => ({ name: c.name, role: c.role, photo: c.photo })), ...(t.director ? [{ name: t.director, role: "Director", photo: undefined as string | undefined }] : [])];
+  const directors = t.directors?.length ? t.directors : t.director ? [{ name: t.director, role: "Director", photo: undefined as string | undefined, personId: undefined as string | undefined }] : [];
+  const people = [...t.cast.map((c) => ({ name: c.name, role: c.role, photo: c.photo, personId: c.personId })), ...directors.map((c) => ({ name: c.name, role: "Director", photo: c.photo, personId: c.personId }))];
   if (!people.length) return null;
   return (
     <section aria-labelledby="cast-h"><h2 id="cast-h" className="mb-3 text-xl font-semibold">Cast &amp; Crew</h2>
-      <ul className="scrollbar-none -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">{people.map((c) => (
-        <li key={c.name + c.role} className="w-24 shrink-0 text-center">
+      <ul className="scrollbar-none -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">{people.map((c) => {
+        const body = <>
           <SafeImg src={c.photo} fit="object-cover" className="mx-auto size-20 rounded-lg border border-line bg-surface-3" />
-          <p className="mt-2 text-[13px] font-medium leading-tight">{c.name}</p><p className="text-[12px] text-dim">{c.role}</p></li>))}</ul></section>
+          <p className={`mt-2 text-[13px] font-medium leading-tight ${c.personId ? "group-hover:text-amber" : ""}`}>{c.name}</p><p className="text-[12px] text-dim">{c.role}</p></>;
+        return (
+          <li key={(c.personId ?? c.name) + c.role} className="w-24 shrink-0 text-center">
+            {c.personId ? <Link href={`/people/${encodeURIComponent(c.personId)}`} className="group block rounded-lg focus-visible:outline-offset-2" data-testid="person-link">{body}</Link> : body}</li>);
+      })}</ul></section>
   );
 }
 

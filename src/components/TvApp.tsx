@@ -61,7 +61,7 @@ function Shell() {
 }
 
 function Pairing({ onDone }: { onDone: () => void }) {
-  const [pair, setPair] = useState<{ id: string; code: string; expiresAt: string; ttlSec: number; qrPayload?: string; pollSec?: number } | null>(null);
+  const [pair, setPair] = useState<{ id: string; code: string; expiresAt: string; ttlSec: number; qrPayload?: string; verificationUrl?: string; pollSec?: number } | null>(null);
   const [status, setStatus] = useState<"pending" | "approved" | "expired" | "consumed">("pending");
   const [left, setLeft] = useState(0); const [qr, setQr] = useState(""); const [err, setErr] = useState("");
   const create = useCallback(async () => {
@@ -75,12 +75,18 @@ function Pairing({ onDone }: { onDone: () => void }) {
     const t = setInterval(async () => {
       if (busy) return;
       busy = true;
-      try { const r = await api.tvPoll(pair.id); setErr(""); if (r.status === "approved") { setStatus("approved"); onDone(); } else if (r.status === "expired") setStatus("expired"); else if (r.secondsLeft !== undefined) setLeft(r.secondsLeft); } catch (e) { setErr(errMsg(e)); }
+      try { const r = await api.tvPoll(pair.id); setErr(""); if (r.status === "approved") { setStatus("approved"); onDone(); } else if (r.status === "expired") setStatus("expired"); else if (r.secondsLeft !== undefined) setLeft(r.secondsLeft); } catch (e) { setErr(errMsg(e)); if (e instanceof ApiClientError && (e.status === 400 || e.status === 403)) setStatus("expired"); } // a code the server refuses will never be approved
       finally { busy = false; }
     }, (pair.pollSec ?? 2) * 1000);
     return () => clearInterval(t);
   }, [pair, status, onDone]);
   useEffect(() => { if (status !== "pending") return; const t = setInterval(() => setLeft((l) => Math.max(0, l - 1)), 1000); return () => clearInterval(t); }, [status]);
+  // The server decides. If its answer never comes after the time is up (plus one more poll), stop asking and offer a new code.
+  useEffect(() => {
+    if (!pair || status !== "pending" || left > 0) return;
+    const t = setTimeout(() => setStatus((s) => (s === "pending" ? "expired" : s)), ((pair.pollSec ?? 2) + 1) * 1000);
+    return () => clearTimeout(t);
+  }, [pair, status, left]);
   const ref = useRef<HTMLDivElement>(null); useSpatialNav(ref, false);
   useEffect(() => { ref.current?.querySelector<HTMLElement>("[data-tv]")?.focus(); }, [status]);
   return (
@@ -89,7 +95,7 @@ function Pairing({ onDone }: { onDone: () => void }) {
         <div>
           <LogoCrop part="full" height="190px" />
           <h1 className="mt-6 font-display text-7xl leading-none">Sign in with your phone</h1>
-          <ol className="mt-8 grid gap-3 text-2xl text-muted"><li>1. Open <strong className="text-white">/activate</strong> on your phone or computer, or scan the code.</li><li>2. Sign in and enter the code shown here.</li><li>3. This TV signs in by itself.</li></ol>
+          <ol className="mt-8 grid gap-3 text-2xl text-muted"><li>1. Open <strong className="text-white" data-testid="tv-url">{pair?.verificationUrl ? pair.verificationUrl.replace(/^https?:\/\//, "") : "/activate"}</strong> on your phone or computer, or scan the code.</li><li>2. Sign in and enter the code shown here.</li><li>3. This TV signs in by itself.</li></ol>
           {err && <p role="alert" className="mt-6 text-lg text-bad">{err}</p>}
         </div>
         <div className="grid justify-items-center gap-4 rounded-3xl border border-line bg-surface p-8">

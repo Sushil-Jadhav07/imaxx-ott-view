@@ -170,7 +170,28 @@ export interface ApiCoins {
   items: { id: string; amount: number; kind: string; note: string | null; ref: string | null; expiresAt: string | null; createdAt: string }[];
 }
 
-export interface TvCode { code: string; pollToken: string; qrPayload: string; expiresIn: number; pollInterval: number }
+// ── live, downloads, people, ads, device-code sign-in ──
+export interface ApiLiveCard {
+  id: string; slug: string; title: string; description: string | null; posterUrl: string | null; bannerUrl: string | null;
+  creator: { id: string; name: string; logoUrl?: string | null } | null; ageRating: string; access: "free" | "subscription";
+  status: "scheduled" | "live" | "ended" | "cancelled"; scheduledAt: string; startedAt: string | null; endedAt: string | null;
+  onAir?: boolean; hasReplay?: boolean; replaySeconds?: number | null;
+}
+export interface ApiLiveHome { live: ApiLiveCard[]; upcoming: ApiLiveCard[]; replays: ApiLiveCard[] }
+/** Why Watch is not offered, as the event page words it. Anything else is treated as "no reason given". */
+export type LiveViewerReason = "not_started" | "ended" | "sign_in" | "subscription_required";
+export interface ApiLiveEvent extends ApiLiveCard { viewer?: { reason?: string | null; canWatch?: boolean; reminded?: boolean } | null }
+export interface ApiLivePlay { eventId: string; title: string; isLive: boolean; hlsUrl: string; expiresAt: string; startedAt: string | null; durationSeconds: number | null }
+export interface ApiDownload {
+  id: string; title: { id: string; type: string; title: string; slug: string; posterUrl: string | null };
+  episode: { id: string; seasonNumber: number; episodeNumber: number; title: string } | null;
+  quality: string; expiresAt: string; isExpired: boolean; deviceId: string; createdAt: string;
+}
+export interface ApiDownloadLicence extends ApiDownload { downloadUrl: string; downloadUrlExpiresAt: string; fileName: string; audioTracks: unknown[] }
+export interface ApiPerson { id: string; name: string; photoUrl: string | null; bio: string | null; creditCount?: number; createdAt?: string; updatedAt?: string }
+export interface ApiAdsConfig { platform: string; enabled: boolean; reason: "plan_without_ads" | "disabled" | "unknown_platform" | null; config: Record<string, unknown> | null }
+export interface DeviceCode { deviceCode: string; userCode: string; verificationUrl: string; verificationUrlComplete: string; expiresIn: number; interval: number }
+
 export type TvStatus = { status: "pending" } | { status: "expired" } | ({ status: "approved" } & AuthResult);
 export type PinProof = { currentPin?: string; password?: string; otp?: string };
 
@@ -242,17 +263,36 @@ export function createRealApi(c: RealClient, store?: KeyStore) {
     forgotPin: () => authed<unknown>("POST", "/me/pin/forgot"),
     removePin: (b: PinProof) => authed<{ pinRemoved: boolean }>("POST", "/me/pin/remove", b),
 
-    // TV
-    tvCode: () => {
+    // TV (phone / web side): approve the code shown on the TV
+    tvApprove: (code: string) => authed<{ approved: boolean; platform: string; deviceName: string | null }>("POST", "/auth/tv/approve", { code }),
+
+    /** Recommended TV sign-in: show `userCode`, poll `deviceToken` every `interval` seconds until it is approved or expires. */
+    deviceCode: () => {
       const { deviceId, platform, deviceName } = device("android_tv");
-      return open<TvCode>("POST", "/auth/tv/code", { device: { deviceId, platform, deviceName } });
+      return open<DeviceCode>("POST", "/auth/device/code", { device: { deviceId, platform, deviceName } });
     },
-    tvStatus: async (code: string, pollToken: string) => {
-      const r = await open<TvStatus>("GET", `/auth/tv/code/${encodeURIComponent(code)}/status`, undefined, { "X-Poll-Token": pollToken });
+    deviceToken: async (deviceCode: string) => {
+      const r = await open<TvStatus>("POST", "/auth/device/token", { deviceCode });
       if (r.status === "approved") c.setTokens(r); // tokens are returned only once
       return r;
     },
-    tvApprove: (code: string) => authed<{ approved: boolean; platform: string; deviceName: string | null }>("POST", "/auth/tv/approve", { code }),
+
+    // live: public lists (the age limit applies when a profile is sent), the event page, the HLS link and reminders
+    live: (profileId?: string) => read<ApiLiveHome>("/live", profileId),
+    liveEvent: (idOrSlug: string, profileId?: string) => read<unknown>(`/live/${encodeURIComponent(idOrSlug)}`, profileId),
+    livePlay: (idOrSlug: string, profileId: string) => mine<ApiLivePlay>("GET", `/live/${encodeURIComponent(idOrSlug)}/play`, profileId),
+    liveRemind: (idOrSlug: string, profileId: string) => mine<{ reminded: boolean }>("POST", `/live/${encodeURIComponent(idOrSlug)}/remind`, profileId),
+    liveUnremind: (idOrSlug: string, profileId: string) => mine<{ reminded: boolean }>("DELETE", `/live/${encodeURIComponent(idOrSlug)}/remind`, profileId),
+
+    // downloads: licences and a signed file link. The file itself is only for the native apps to keep.
+    downloads: () => authed<ApiDownload[]>("GET", "/me/downloads"),
+    startDownload: (b: { titleId: string; episodeId?: string; quality?: "480p" | "720p" | "1080p" }, profileId: string) => mine<ApiDownloadLicence>("POST", "/me/downloads", profileId, b),
+    renewDownload: (id: string, profileId: string) => mine<{ id: string; expiresAt: string }>("POST", `/me/downloads/${encodeURIComponent(id)}/renew`, profileId),
+    deleteDownload: (id: string) => authed<{ deleted: boolean }>("DELETE", `/me/downloads/${encodeURIComponent(id)}`),
+
+    // people and ads
+    person: (id: string, profileId?: string) => read<unknown>(`/people/${encodeURIComponent(id)}`, profileId),
+    adsConfig: () => c.request<ApiAdsConfig>("GET", "/ads/config" + qs({ platform: "web" }), { auth: !!c.getTokens() }),
 
     // catalogue
     home: (page: HomePageName, profileId?: string) => read<ApiHome>(`/home${qs({ page, platform: "web" })}`, profileId),

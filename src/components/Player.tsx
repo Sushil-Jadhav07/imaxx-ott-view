@@ -32,6 +32,7 @@ export function Player({ source, backHref, tv, onExit, onNext, offline }: Props)
   const stalls = useRef<number[]>([]);
   const hlsRef = useRef<Hls | null>(null);
   const isHls = !!source.hls;
+  const live = !!source.live; const isLive = !!source.live?.isLive; // a live event has no session to keep alive and, while on air, no end to seek to
 
   const dataSaver = !!me?.user.dataSaver || (typeof navigator !== "undefined" && !!(navigator as any).connection?.saveData);
   const sorted = [...source.renditions].sort((a, b) => QRANK[a.label] - QRANK[b.label]);
@@ -155,14 +156,14 @@ export function Player({ source, backHref, tv, onExit, onNext, offline }: Props)
 
   /* heartbeat: saves progress, enforces access during playback */
   const beat = useCallback(async (force = false) => {
-    const v = video.current; if (!v || !isFinite(v.duration)) return;
+    const v = video.current; if (live || !v || !isFinite(v.duration)) return;
     const now = Date.now(); const delta = v.paused && !force ? 0 : Math.min(30, (now - lastBeat.current) / 1000); lastBeat.current = now;
     try {
       const r = await api.heartbeat({ sessionId: source.sessionId, positionSec: v.currentTime, durationSec: v.duration, deltaSec: v.paused ? 0 : delta, force });
       if (!r.ok && r.revoked) { v.pause(); setRevoked({ reason: r.revoked, message: r.message ?? "Playback ended." }); }
       if (r.warnScreenTime) setWarnTime(true);
     } catch { /* offline: keep playing, retry on next tick */ }
-  }, [source.sessionId]);
+  }, [source.sessionId, live]);
   // Every 10 s (resume point and screen-time checks). When the server asks for a shorter session heartbeat than that, follow the server.
   const tickMs = Math.max(1000, Math.min(10, source.hls?.heartbeatSeconds || 10) * 1000);
   useEffect(() => { const t = setInterval(() => beat(), tickMs); return () => clearInterval(t); }, [beat, tickMs]);
@@ -176,10 +177,10 @@ export function Player({ source, backHref, tv, onExit, onNext, offline }: Props)
 
   useEffect(() => {
     if (stopTimer.current) clearTimeout(stopTimer.current);
-    const stop = () => { const v = video.current; api.stopPlaybackBeacon({ sessionId: source.sessionId, positionSec: v?.currentTime, durationSec: isFinite(v?.duration ?? NaN) ? v?.duration : undefined }); };
+    const stop = () => { const v = video.current; if (live) return; api.stopPlaybackBeacon({ sessionId: source.sessionId, positionSec: v?.currentTime, durationSec: isFinite(v?.duration ?? NaN) ? v?.duration : undefined }); };
     window.addEventListener("pagehide", stop);
     return () => { window.removeEventListener("pagehide", stop); stopTimer.current = setTimeout(stop, 60); };
-  }, [source.sessionId]);
+  }, [source.sessionId, live]);
 
   /* next episode countdown */
   useEffect(() => {
@@ -190,7 +191,7 @@ export function Player({ source, backHref, tv, onExit, onNext, offline }: Props)
   }, [nextIn, source.next, onNext]);
 
   const toggle = () => { const v = video.current; if (!v || revoked) return; if (v.paused) v.play().catch(() => {}); else v.pause(); };
-  const skip = (s: number) => { const v = video.current; if (!v) return; v.currentTime = Math.max(0, Math.min((v.duration || 0) - 0.1, v.currentTime + s)); flash(`${s > 0 ? "+" : ""}${s}s`); setEnded(false); };
+  const skip = (s: number) => { const v = video.current; if (!v || isLive) return; v.currentTime = Math.max(0, Math.min((v.duration || 0) - 0.1, v.currentTime + s)); flash(`${s > 0 ? "+" : ""}${s}s`); setEnded(false); };
   const setVolume = (x: number) => { const v = video.current!; const n = Math.max(0, Math.min(1, x)); v.volume = n; v.muted = n === 0; setVol(n); setMuted(n === 0); };
   const toggleFull = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await wrap.current?.requestFullscreen(); } catch { toast("Fullscreen is not available here", "bad"); } };
   useEffect(() => { const f = () => setFull(!!document.fullscreenElement); document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); }, []);
@@ -282,18 +283,19 @@ export function Player({ source, backHref, tv, onExit, onNext, offline }: Props)
 
       {/* bottom controls */}
       <div className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-3 pb-3 pt-10 transition-opacity sm:px-6 sm:pb-5 ${show && !locked ? "opacity-100" : "pointer-events-none opacity-0"}`} onClick={(e) => e.stopPropagation()}>
-        <div className="group relative flex h-6 items-center">
+        <div className={`group relative flex h-6 items-center ${isLive ? "hidden" : ""}`} data-testid="seekbar">
           <div className="absolute inset-x-0 h-1 rounded-full bg-white/25 group-hover:h-1.5"><div className="h-full rounded-full bg-white/35" style={{ width: `${dur ? (buffered / dur) * 100 : 0}%` }} /><div className="absolute inset-y-0 left-0 rounded-full bg-amber" style={{ width: `${pct}%` }} /></div>
           <input type="range" min={0} max={Math.max(1, dur)} step={0.1} value={cur} aria-label="Seek" aria-valuetext={`${fmt(cur)} of ${fmt(dur)}`} onChange={(e) => { video.current!.currentTime = Number(e.target.value); setCur(Number(e.target.value)); setEnded(false); }}
             className="relative z-10 h-6 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:size-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-amber [&::-webkit-slider-thumb]:size-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-amber" />
         </div>
         <div className="mt-1 flex items-center gap-1 sm:gap-2">
           <button onClick={toggle} className={ctl} aria-label={playing ? "Pause" : "Play"} data-testid="play-toggle">{playing ? <Pause className="size-6 fill-current" /> : <Play className="size-6 fill-current" />}</button>
-          <button onClick={() => skip(-10)} className={ctl} aria-label="Back 10 seconds" data-testid="skip-back"><RotateCcw className="size-5" /></button>
-          <button onClick={() => skip(10)} className={ctl} aria-label="Forward 10 seconds" data-testid="skip-fwd"><RotateCw className="size-5" /></button>
+          {!isLive && <button onClick={() => skip(-10)} className={ctl} aria-label="Back 10 seconds" data-testid="skip-back"><RotateCcw className="size-5" /></button>}
+          {!isLive && <button onClick={() => skip(10)} className={ctl} aria-label="Forward 10 seconds" data-testid="skip-fwd"><RotateCw className="size-5" /></button>}
           <button onClick={() => { const v = video.current!; v.muted = !v.muted; setMuted(v.muted); }} className={`${ctl} hidden sm:grid`} aria-label={muted ? "Unmute" : "Mute"}>{muted || vol === 0 ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}</button>
           <input type="range" min={0} max={1} step={0.05} value={muted ? 0 : vol} onChange={(e) => setVolume(Number(e.target.value))} aria-label="Volume" className="hidden h-1 w-20 cursor-pointer accent-amber lg:block" />
-          <span className="ml-2 whitespace-nowrap text-sm tabular-nums text-white/85" data-testid="time">{fmt(cur)} / {fmt(dur)}</span>
+          {isLive ? <span className="ml-2 inline-flex items-center gap-1.5 rounded-md bg-red-600 px-2 py-0.5 text-xs font-bold tracking-wide" data-testid="live-badge"><span className="size-1.5 rounded-full bg-white" aria-hidden />LIVE</span>
+            : <span className="ml-2 whitespace-nowrap text-sm tabular-nums text-white/85" data-testid="time">{fmt(cur)} / {fmt(dur)}</span>}
           {source.next && <button onClick={() => onNext?.(source.next!.episodeId)} className={`${ctl} ml-auto`} aria-label={`Next episode: ${source.next.name}`}><SkipForward className="size-5" /></button>}
           <div className={`relative flex items-center gap-0.5 ${source.next ? "" : "ml-auto"}`}>
             <button onClick={() => setMenu(menu === "captions" ? null : "captions")} className={ctl} aria-label="Captions and subtitle size" aria-expanded={menu === "captions"} data-testid="cc-btn"><Captions className="size-5" /></button>

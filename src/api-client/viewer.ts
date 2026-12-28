@@ -110,7 +110,7 @@ function createDemoApi(o: ClientOptions) {
     getNotifications: () => r<{ items: Notification[] }>("GET", "notifications"),
     markNotificationsRead: () => r<{ ok: true }>("POST", "notifications/read"),
     // tv
-    tvCreatePairing: () => r<{ id: string; code: string; expiresAt: string; ttlSec: number; qrPayload?: string; pollSec?: number }>("POST", "tv/pairing"),
+    tvCreatePairing: () => r<{ id: string; code: string; expiresAt: string; ttlSec: number; qrPayload?: string; verificationUrl?: string; pollSec?: number }>("POST", "tv/pairing"),
     tvPoll: (id: string) => r<{ status: "pending" | "approved" | "expired" | "consumed"; secondsLeft?: number; message?: string }>("GET", `tv/pairing/${id}`),
     tvActivate: (code: string) => r<{ ok: true; message: string }>("POST", "tv/activate", { code }),
     tvExpire: (id: string) => r<{ ok: true }>("POST", `tv/pairing/${id}/expire`),

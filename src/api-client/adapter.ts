@@ -111,8 +111,9 @@ export function toTitleDetail(d: ApiTitle, episodes: Episode[], similar: TitleCa
     card, episodes, similar,
     title: {
       ...card, synopsis: d.synopsis ?? d.shortSynopsis ?? "", audioLanguages: d.audioLanguages.map((l) => l.name), subtitleLanguages: d.playback?.subtitles.map((s) => s.label) ?? [],
-      cast: d.cast.map((c) => ({ name: c.name, role: c.characterName ?? "Cast", photo: c.photoUrl ?? undefined })),
+      cast: d.cast.map((c) => ({ name: c.name, role: c.characterName ?? "Cast", photo: c.photoUrl ?? undefined, personId: c.personId })),
       director: d.crew.filter((c) => c.role === "director").map((c) => c.name).join(", "),
+      directors: d.crew.filter((c) => c.role === "director").map((c) => ({ name: c.name, role: "Director", photo: c.photoUrl ?? undefined, personId: c.personId })),
       rentPrice: d.access.rentPrice ?? undefined, buyPrice: d.access.buyPrice ?? undefined, rentHours: d.access.rentWindowHours ?? 0,
       downloadable: d.downloadsAllowed, status: "published", artHue: 0, artStyle: "abstract", aspectRatios: [], audioTypes: [], tags: [], popularity: 0,
       ratingCount: 0, createdAt: d.publishedAt ?? "", updatedAt: d.publishedAt ?? "",

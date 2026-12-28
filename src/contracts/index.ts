@@ -21,7 +21,7 @@ export type TitleType = "movie" | "series";
 export type TitleStatus = "draft" | "submitted" | "scheduled" | "published" | "unpublished" | "rejected";
 export type AccessType = "free" | "subscription" | "rent_buy";
 
-export interface CastMember { name: string; role: string; photo?: string }
+export interface CastMember { name: string; role: string; photo?: string; /** Real catalogue only: opens /people/{personId}. */ personId?: string }
 export interface Title {
   id: Id;
   type: TitleType;
@@ -37,6 +37,8 @@ export interface Title {
   subtitleLanguages: string[];
   cast: CastMember[];
   director: string;
+  /** Real catalogue only: the director credits as people, so each can open its page. */
+  directors?: CastMember[];
   creatorId?: Id;
   kids: boolean;
   access: AccessType;
@@ -277,6 +279,8 @@ export interface PlaybackSource {
   watchedTodaySec: number;
   dailyLimitSec?: number;
   /** Real catalogue only: the stream is one signed HLS playlist (the renditions above only name the qualities on offer). */
+  /** A live event or its replay: no playback session or resume point; `isLive` hides the seek bar. */
+  live?: { isLive: boolean };
   hls?: { url: string; expiresAt: string; heartbeatSeconds: number; ads: { enabled: boolean; reason: string | null; config: Record<string, unknown> | null } };
 }
 
