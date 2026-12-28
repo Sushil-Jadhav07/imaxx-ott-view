@@ -96,3 +96,17 @@ export function payError(e: unknown): { message: string; code?: string; reason?:
 
 /** Rupees with paise only when there are some: ₹199, ₹199.50. */
 export const rupees = (n: number) => `₹${(Number.isInteger(n) ? n : Number(n.toFixed(2))).toLocaleString("en-IN", Number.isInteger(n) ? undefined : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/**
+ * The invoice endpoint is documented as `application/pdf` in its description but as a JSON `{ data: string }` in its schema.
+ * Accept both: a file stream, or a JSON string holding a link, a base64 PDF or a ready-made document.
+ */
+export type InvoiceFile = { blob: Blob } | { url: string };
+export function toInvoiceFile(raw: Blob | string): InvoiceFile {
+  if (typeof raw !== "string") return { blob: raw };
+  const s = raw.trim();
+  if (/^https?:\/\//i.test(s)) return { url: s };
+  const b64 = /^data:application\/pdf;base64,(.+)$/i.exec(s)?.[1] ?? (/^JVBERi/.test(s) ? s : null);
+  if (b64) { const bin = atob(b64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return { blob: new Blob([bytes], { type: "application/pdf" }) }; }
+  return { blob: new Blob([s], { type: /^\s*</.test(s) ? "text/html" : "text/plain" }) };
+}

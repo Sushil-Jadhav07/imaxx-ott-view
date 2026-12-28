@@ -4,6 +4,7 @@
  */
 import { API_BASE_URL } from "../lib/flags";
 import { ApiClientError, qs } from "./core";
+import { toInvoiceFile } from "./billing";
 import { getDevice, type DevicePlatform } from "./device";
 import { createRealClient, type KeyStore, type RealClient, type Tokens } from "./realCore";
 
@@ -223,7 +224,7 @@ export function createRealApi(c: RealClient, store?: KeyStore) {
 
     // billing
     billing: (page = 1, limit = 20) => authed<ApiBillingPage>("GET", `/me/billing${qs({ page, limit })}`),
-    invoice: (id: string) => c.request<Blob>("GET", `/me/billing/${encodeURIComponent(id)}/invoice`, { blob: true }),
+    invoice: async (id: string) => toInvoiceFile(await c.request<Blob | string>("GET", `/me/billing/${encodeURIComponent(id)}/invoice`, { blob: true })),
     autopay: () => authed<ApiAutopay | null>("GET", "/me/autopay"),
     cancelAutopay: () => authed<ApiAutopay>("POST", "/me/autopay/cancel"),
 

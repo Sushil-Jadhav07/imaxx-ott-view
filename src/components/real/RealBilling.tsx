@@ -81,8 +81,9 @@ function PaymentRow({ p }: { p: ApiPayment }) {
   const download = async () => {
     setBusy(true);
     try {
-      const blob = await realApi.invoice(p.id);
-      const url = URL.createObjectURL(blob);
+      const file = await realApi.invoice(p.id);
+      if ("url" in file) { window.open(file.url, "_blank", "noopener"); return; }
+      const url = URL.createObjectURL(file.blob);
       const a = document.createElement("a");
       a.href = url; a.download = `${(p.invoiceNumber ?? `invoice-${p.id.slice(0, 8)}`).replace(/[\\/]/g, "-")}.pdf`;
       document.body.appendChild(a); a.click(); a.remove();
