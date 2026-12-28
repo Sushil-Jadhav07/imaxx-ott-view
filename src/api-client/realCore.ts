@@ -55,6 +55,8 @@ function toError(status: number, res: Response, error: { code: string; message?:
   if (error.code === "VALIDATION_ERROR" && Array.isArray(details.issues) && details.issues.length) {
     message = details.issues.map((i: { path?: unknown; message?: string }) => [Array.isArray(i.path) ? i.path.join(".") : i.path, i.message].filter(Boolean).join(": ")).join(". ");
   }
+  // Every app endpoint answers 503 MAINTENANCE while it is on: let the start-up gate re-read /app/config and show its message.
+  if (error.code === "MAINTENANCE" && typeof window !== "undefined") window.dispatchEvent(new Event("imaxx:maintenance"));
   return new ApiClientError(status, error.code, message, details);
 }
 

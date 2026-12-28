@@ -1,8 +1,9 @@
 import { REAL_AUTH } from "@/lib/flags";
+import { RealPage } from "@/components/real/RealPage";
 import { publicConfig } from "@/server/demo";
 export const metadata = { title: "About and credits" };
 export default function Page() {
-  if (REAL_AUTH) return (
+  if (REAL_AUTH) return <RealPage slug="about" fallback={
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <h1 className="font-display text-5xl sm:text-6xl">About IMAXX TV</h1>
       <p className="mt-3 text-muted">
@@ -11,8 +12,7 @@ export default function Page() {
       </p>
       <h2 className="mt-8 font-semibold">Media and artwork</h2>
       <p className="mt-1 text-sm text-muted">Posters, artwork, descriptions and trailers are provided by IMAXX TV.</p>
-    </div>
-  );
+    </div>} />;
   const cfg = publicConfig();
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">

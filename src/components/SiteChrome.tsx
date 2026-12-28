@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { buttonClass } from "@/ui";
 import { api, needsPin, useMe } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
+import { useUnreadNotifications } from "./real/RealNotifications";
 import { Popover } from "./Popover";
 import { BrandMark } from "./home/Brand";
 import { SiteFooter } from "./home/SiteFooter";
@@ -61,6 +62,16 @@ function ProfileMenu() {
   );
 }
 
+function BellLink({ unread: demoUnread }: { unread: number }) {
+  const real = useUnreadNotifications(REAL_AUTH);
+  const unread = REAL_AUTH ? real : demoUnread;
+  return (
+    <Link href="/account/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative rounded-md p-2 text-muted hover:bg-white/8 hover:text-white">
+      <Bell className="size-5" />{!!unread && <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-amber text-[10px] font-bold text-black">{unread > 99 ? "99+" : unread}</span>}
+    </Link>
+  );
+}
+
 function Header() {
   const pathname = usePathname();
   const { me, signedIn } = useMe();
@@ -85,11 +96,7 @@ function Header() {
         <div className="flex items-center gap-2 max-lg:ml-auto">
           <SearchBox className="hidden w-64 xl:w-80 md:block" />
           <button className="rounded-md p-2 text-muted hover:bg-white/8 md:hidden" aria-label="Search" onClick={() => setMSearch((s) => !s)}><Search className="size-5" /></button>
-          {signedIn && !REAL_AUTH && (
-            <Link href="/account/notifications" aria-label={`Notifications${me?.unreadNotifications ? `, ${me.unreadNotifications} unread` : ""}`} className="relative rounded-md p-2 text-muted hover:bg-white/8 hover:text-white">
-              <Bell className="size-5" />{!!me?.unreadNotifications && <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-amber text-[10px] font-bold text-black">{me.unreadNotifications}</span>}
-            </Link>
-          )}
+          {signedIn && <BellLink unread={me?.unreadNotifications ?? 0} />}
           <ProfileMenu />
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { FeatureSoon } from "@/components/real/FeatureSoon";
 import { REAL_AUTH } from "@/lib/flags";
 import { RewardsPage } from "@/components/account/pages2";
-export default function Page() { return REAL_AUTH ? <FeatureSoon name="Rewards" /> : <RewardsPage />; }
+import { RealRewards } from "@/components/real/RealRewards";
+export default function Page() { return REAL_AUTH ? <RealRewards /> : <RewardsPage />; }

@@ -11,7 +11,7 @@ import { api, errMsg, fmtDateTime, useMe } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
 
 /** Accordion row built from divs: a button toggles a region, so open/close can animate and match the app styling. */
-function FaqItem({ q, a }: { q: string; a: string }) {
+export function FaqItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false); const id = useId();
   return (
     <div className="group">

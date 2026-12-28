@@ -135,6 +135,41 @@ export interface ApiMyReview { id: string; rating: number; body: string | null; 
 export type ReviewReportReason = "spam" | "offensive" | "spoiler" | "other";
 export type ProblemReason = "not_playing" | "buffering" | "audio_out_of_sync" | "wrong_subtitles" | "wrong_audio_language" | "poor_quality" | "inappropriate_content" | "wrong_information" | "other";
 
+// ── start-up, pages, help, support, notifications, referral and coins ──
+export interface ApiAppConfig {
+  maintenance: { enabled: boolean; message: string; endsAt: string | null };
+  update: { minVersion: string | null; latestVersion: string | null; storeUrl: string | null; required: boolean; available: boolean } | null;
+  /** Free-form: what the server lists (email, phone, WhatsApp…). Shown as it comes. */
+  support: Record<string, unknown>; legal: Record<string, unknown>;
+  pages: ApiPageRef[]; serverTime: string;
+}
+export interface ApiPageRef { slug: string; title: string; version: number; updatedAt: string }
+export interface ApiPageDoc extends ApiPageRef { body: string; format: "markdown" }
+export interface ApiFaqGroup { category: string; items: { id: string; question: string; answer: string }[] }
+export type TicketCategory = "playback" | "payment" | "account" | "content" | "device" | "other";
+export type TicketStatus = "open" | "in_progress" | "waiting_on_user" | "resolved" | "closed";
+export interface ApiTicketMessage { id: string; author: "user" | "staff" | "system"; body: string; createdAt: string; staff: { id?: string; name: string | null } | null }
+export interface ApiTicket {
+  id: string; number: number; category: TicketCategory; subject: string; status: TicketStatus; priority: "low" | "normal" | "high" | "urgent";
+  lastReplyBy: "user" | "staff"; lastMessageAt: string; createdAt: string; resolvedAt: string | null; titleId: string | null; paymentId: string | null;
+}
+export interface ApiTicketThread extends ApiTicket { messages: ApiTicketMessage[] }
+export interface ApiNotification {
+  id: string; type: "campaign" | "support" | "account" | "payment" | "content"; title: string; body: string; imageUrl: string | null;
+  deepLink: { type: string; value: string } | null; read: boolean; createdAt: string;
+}
+export interface ApiNotificationPage extends ApiListPage<ApiNotification> { unread: number }
+export interface ApiReferral {
+  code: string; shareUrl: string; enabled: boolean;
+  rules: { referrerCoins: number; refereeCoins: number; qualifyOn: string; rupeesPerCoin: number };
+  stats: { invited: number; verified: number; rewarded: number; coinsEarned: number };
+  referredBy: { status: string } | null;
+}
+export interface ApiCoins {
+  balance: number; rupeeValue: number; expiringIn30Days: number; page: number; limit: number; total: number;
+  items: { id: string; amount: number; kind: string; note: string | null; ref: string | null; expiresAt: string | null; createdAt: string }[];
+}
+
 export interface TvCode { code: string; pollToken: string; qrPayload: string; expiresIn: number; pollInterval: number }
 export type TvStatus = { status: "pending" } | { status: "expired" } | ({ status: "approved" } & AuthResult);
 export type PinProof = { currentPin?: string; password?: string; otp?: string };
@@ -249,6 +284,29 @@ export function createRealApi(c: RealClient, store?: KeyStore) {
     deleteReview: (idOrSlug: string, profileId?: string) => mine<{ deleted: boolean; summary: ApiRatingSummary }>("DELETE", `${title(idOrSlug)}/review`, profileId),
     reportReview: (id: string, b: { reason: ReviewReportReason; note?: string }) => authed<{ reported: boolean }>("POST", `/reviews/${encodeURIComponent(id)}/report`, b),
     reportProblem: (b: { titleId: string; episodeId?: string; reason: ProblemReason; message?: string }) => authed<{ id: string; received: boolean }>("POST", "/reports", b),
+
+    // start-up and content pages (no login)
+    appConfig: (version: string) => open<ApiAppConfig>("GET", `/app/config${qs({ platform: "web", version })}`),
+    pages: () => open<ApiPageRef[]>("GET", "/pages"),
+    page: (slug: string) => open<ApiPageDoc>("GET", `/pages/${encodeURIComponent(slug)}`),
+    faqs: (q?: string) => open<ApiFaqGroup[]>("GET", `/faqs${qs({ q: q?.trim().slice(0, 100) })}`),
+
+    // support requests
+    tickets: (page = 1, limit = 20, status?: "open" | "closed") => authed<ApiListPage<ApiTicket>>("GET", `/support/tickets${qs({ status, page, limit })}`),
+    ticket: (id: string) => authed<ApiTicketThread>("GET", `/support/tickets/${encodeURIComponent(id)}`),
+    createTicket: (b: { category: TicketCategory; subject: string; message: string; titleId?: string; paymentId?: string }) => authed<ApiTicketThread>("POST", "/support/tickets", b),
+    replyTicket: (id: string, message: string) => authed<ApiTicketThread>("POST", `/support/tickets/${encodeURIComponent(id)}/messages`, { message }),
+    closeTicket: (id: string) => authed<ApiTicketThread>("POST", `/support/tickets/${encodeURIComponent(id)}/close`),
+
+    // in-app inbox
+    notifications: (page = 1, limit = 20) => authed<ApiNotificationPage>("GET", `/me/notifications${qs({ page, limit })}`),
+    markNotificationRead: (id: string) => authed<{ read: boolean }>("POST", `/me/notifications/${encodeURIComponent(id)}/read`),
+    markAllNotificationsRead: () => authed<{ marked: number }>("POST", "/me/notifications/read-all"),
+
+    // referral code and coins
+    referral: () => authed<ApiReferral>("GET", "/me/referral"),
+    applyReferral: (code: string) => authed<{ applied: boolean; status: string; refereeCoins: number; qualifyOn: string }>("POST", "/me/referral/apply", { code }),
+    coins: (page = 1, limit = 20) => authed<ApiCoins>("GET", `/me/coins${qs({ page, limit })}`),
 
     // plans and what the viewer owns
     plans: () => open<ApiPlan[]>("GET", "/plans"),
