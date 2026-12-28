@@ -5,8 +5,9 @@
 import type { HomePayload, ProfileInput, TitleCard } from "../contracts";
 import { toCard, toComingSoonDetail, toDevice, toEpisodes, toHome, toMe, toPlayback, toProfile, toProfileBody, toTitleDetail, type RealMeExtra } from "./adapter";
 import { ApiClientError } from "./core";
+import { PROBLEM_REASONS, REVIEW_REPORT_REASONS, engageError, toContinueCard, toHistoryRow, toMyReview, toReview, toTitleProgress, toWatchlistCard } from "./engage";
 import { getDevice } from "./device";
-import { realApi, realClient, type ApiPage } from "./real";
+import { realApi, realClient } from "./real";
 import { SESSION_END } from "./realCore";
 import type { MeResponse, ViewerApi } from "./viewer";
 
@@ -31,7 +32,7 @@ function cached<T>(load: () => Promise<T>) {
 }
 
 /** One page as asked, or as many pages as it takes to reach `want` when that is more than the endpoint gives at once. */
-async function collect(load: (page: number, limit: number) => Promise<ApiPage>, want: number, max: number, page: number) {
+async function collect<P extends { items: unknown[]; total: number }>(load: (page: number, limit: number) => Promise<P>, want: number, max: number, page: number): Promise<P> {
   if (want <= max) return load(page, want);
   const first = await load(1, max);
   const items = [...first.items];
@@ -40,8 +41,10 @@ async function collect(load: (page: number, limit: number) => Promise<ApiPage>, 
     if (!next.length) break;
     items.push(...next);
   }
-  return { ...first, items: items.slice(0, want) };
+  return { ...first, items: items.slice(0, want) } as P;
 }
+/** My List and watch history are read whole (the screens filter and group them), up to this many titles. */
+const KEPT_MAX = 600, HISTORY_MAX = 300, KEPT_PAGE = 60;
 
 /** What is known about a playing session, so heartbeats and the final stop can be sent without asking the Player. */
 interface Session { titleId: string; episodeId?: string; profileId: string; nextBeat: number; lastProgress: number }
@@ -191,8 +194,18 @@ export function withRealAccount(demo: ViewerApi): ViewerApi {
     // ── catalogue and search ────────────────────────
     getHome: async () => {
       const pid = await profileId();
-      const [home, names] = await Promise.all([realApi.home("home", pid), genres().then((g) => g.map((x) => x.name), () => [] as string[])]);
-      return toHome(home, names);
+      const [home, names, cont, reco] = await Promise.all([
+        realApi.home("home", pid), genres().then((g) => g.map((x) => x.name), () => [] as string[]),
+        // The personal rows are extras: when one cannot load, the rest of the page still shows.
+        pid ? realApi.continueWatching(20, pid).catch(() => undefined) : undefined,
+        pid ? realApi.recommendations(20, pid).catch(() => undefined) : undefined,
+      ]);
+      const page = toHome(home, names);
+      const resumable = (Array.isArray(cont) ? cont : []).filter((i) => i.resume);
+      const lead: HomePayload["rows"] = resumable.length ? [{ id: "continue-watching", kind: "continue", title: "Continue watching", items: resumable.map(toContinueCard) }] : [];
+      const tail: HomePayload["rows"] = Array.isArray(reco?.items) && reco.items.length ? [{ id: "recommended", kind: "recommended", title: reco.basedOn === "history" ? "Recommended for you" : "New on IMAXX TV", items: reco.items.map((c) => toCard(c)) }] : [];
+      // Continue watching leads; the recommendations close the page, after the rows the admin arranged.
+      return { ...page, rows: [...lead, ...page.rows, ...tail] };
     },
     getPageRows: async (page): Promise<HomePayload["rows"]> => homeRows(page, await profileId()),
     listTitles,
@@ -209,14 +222,17 @@ export function withRealAccount(demo: ViewerApi): ViewerApi {
         return toComingSoonDetail(card);
       }
       const titleId = d.id;
-      const [seasons, similar] = await Promise.all([
+      const [seasons, similar, resume] = await Promise.all([
         Promise.all((d.type === "series" ? d.seasons : []).map((s) => realApi.episodes(titleId, s.seasonNumber, pid).then(toEpisodes, (e) => {
           if (e instanceof ApiClientError && e.status === 404) return [];
           throw e;
         }))),
         realApi.similar(titleId, pid).then((list) => list.map((c) => toCard(c)), () => [] as TitleCard[]), // the page works without it
+        // Where this profile stopped, for the Resume button. Without it the button simply says Play.
+        pid && !d.isComingSoon ? realApi.continueWatching(50, pid).then((list) => list.find((i) => i.id === titleId), () => undefined) : undefined,
       ]);
-      return toTitleDetail(d, seasons.flat(), similar);
+      const detail = toTitleDetail(d, seasons.flat(), similar);
+      return pid && resume ? { ...detail, ...toTitleProgress(resume, pid) } : detail;
     },
     // ── playback: the server decides access, screens and the stream ──
     startPlayback: async (b) => {
@@ -280,12 +296,71 @@ export function withRealAccount(demo: ViewerApi): ViewerApi {
       return { genres: g.map((x) => x.name), languages: l.map((x) => x.name), categories: c.map((x) => ({ value: x.slug, label: x.name })), years };
     },
 
+    // ── what this profile keeps: My List, history, ratings and reports ──
+    getWatchlist: async () => {
+      const pid = await profileId();
+      try {
+        const r = await collect((p, limit) => realApi.watchlist(p, limit, pid), KEPT_MAX, KEPT_PAGE, 1);
+        return { items: r.items.map(toWatchlistCard) };
+      } catch (e) { throw engageError(e); }
+    },
+    setWatchlist: async (id, on) => {
+      const pid = await profileId();
+      try { return on ? await realApi.addToWatchlist(id, pid) : await realApi.removeFromWatchlist(id, pid); } catch (e) { throw engageError(e); }
+    },
+    getHistory: async () => {
+      const pid = await profileId();
+      try {
+        const [h, cont] = await Promise.all([
+          collect((p, limit) => realApi.history(p, limit, pid), HISTORY_MAX, KEPT_PAGE, 1),
+          pid ? realApi.continueWatching(50, pid).catch(() => []) : [], // only adds the resume point; history still shows without it
+        ]);
+        return { items: h.items.map((i) => toHistoryRow(i, cont.find((c) => c.id === i.id))) };
+      } catch (e) { throw engageError(e); }
+    },
+    removeHistory: async (id) => {
+      const pid = await profileId();
+      try { await realApi.removeFromHistory(id, pid); return { ok: true as const }; } catch (e) { throw engageError(e); }
+    },
+    /** Public, but the own review is marked when the call carries the login and the profile. Star-only ratings are listed too; the screen shows the ones with words. */
+    getReviews: async (id) => {
+      const pid = await profileId();
+      try {
+        const r = await realApi.reviews(id, { sort: "recent", withText: false, limit: 100 }, pid);
+        return { items: r.items.map((i) => toReview(i, id)), summary: r.summary, total: r.total };
+      } catch (e) { throw engageError(e); }
+    },
+    /** One rating per profile and title: sending again edits it. The words are optional. */
+    postReview: async (b) => {
+      const pid = await profileId();
+      try {
+        const r = await realApi.putReview(b.titleId, { rating: b.rating, body: b.body.trim() || undefined }, pid);
+        return { review: toMyReview(r.review, b.titleId, "You"), message: r.review.body ? "Your review is saved." : "Your rating is saved.", summary: r.summary };
+      } catch (e) { throw engageError(e); }
+    },
+    deleteReview: async (id) => {
+      const pid = await profileId();
+      try { const r = await realApi.deleteReview(id, pid); return { ok: true as const, summary: r.summary }; } catch (e) { throw engageError(e); }
+    },
+    /** A review is reported through its own call; anything else is a problem with the title. */
+    postReport: async (b) => {
+      try {
+        if (b.targetKind === "review") {
+          const reason = REVIEW_REPORT_REASONS.find((r) => r.label === b.reason)?.value ?? "other";
+          await realApi.reportReview(b.targetId, { reason, note: b.details.trim() || undefined });
+          return { message: "Thanks. We will check this review." };
+        }
+        const reason = PROBLEM_REASONS.find((r) => r.label === b.reason)?.value ?? "other";
+        await realApi.reportProblem({ titleId: b.targetId, reason, message: b.details.trim() || undefined });
+        return { message: "Thanks. Your report reached the IMAXX team." };
+      } catch (e) { throw engageError(e); }
+    },
+
     // ── no real API yet: never call the demo server with a login ──
     signup: soon("Demo sign-up"), login: soon("Demo login"), verifyOtp: soon("Demo codes"), resendOtp: soon("Demo codes"), recover: soon("Demo recovery"),
     resetPassword: soon("Demo recovery"), googleDemo: soon("Demo Google sign-in"),
     getProfileActivity: soon("Watch activity"),
-    getWatchlist: soon("My List"), setWatchlist: soon("My List"), getHistory: soon("Watch history"), setReminder: soon("Reminders"),
-    getReviews: soon("Reviews"), postReview: soon("Reviews"), postReport: soon("Reporting"),
+    setReminder: soon("Reminders"),
     getDownloads: soon("Downloads"), startDownload: soon("Downloads"), deleteDownload: soon("Downloads"), expireDownload: soon("Downloads"),
     getReels: soon("Reels"), likeReel: soon("Liking reels"), getLive: soon("Live"), getLiveList: soon("Live"),
     // Plans, checkout and billing have their own real screens (components/real) that call realApi directly. These demo shapes have no real counterpart.

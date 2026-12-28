@@ -196,7 +196,11 @@ export interface Referral {
 export interface Review {
   id: Id; titleId: Id; userId: Id; author: string; rating: number; body: string; status: "visible" | "hidden" | "pending"; createdAt: Iso;
   moderation?: { by: string; reason: string; at: Iso };
+  /** Real catalogue only: this review is the viewer's own, and it was edited after posting. */
+  isMine?: boolean; edited?: boolean;
 }
+/** Real catalogue only: the title's star average, as the reviews endpoint reports it. */
+export interface RatingSummary { average: number | null; count: number; distribution: Record<string, number> }
 export interface Report {
   id: Id; targetKind: "title" | "review"; targetId: Id; userId: Id; reason: string; details: string; status: "open" | "actioned" | "dismissed";
   createdAt: Iso; handledBy?: string; handleReason?: string; handledAt?: Iso;

@@ -1,6 +1,6 @@
 "use client";
 import type { TitleCard as Card } from "@/contracts";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Bookmark, BookmarkCheck, Star } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/ui";
@@ -8,20 +8,46 @@ import { SafeImg } from "./home/parts";
 import { ageText, api, errCode, errMsg, useMe } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
 
+type Saved = { items: Card[] };
+
+/**
+ * Is this title in the profile's My List? The real catalogue's cards do not say, so the list itself is the answer: it is read once per
+ * profile and every button on the page shares it. The demo's cards carry the flag.
+ */
+export function useInMyList(card: Card): boolean {
+  const { profile } = useMe();
+  const saved = useQuery({ queryKey: ["watchlist", profile?.id], queryFn: api.getWatchlist, enabled: REAL_AUTH && !!profile, staleTime: 30_000 });
+  return REAL_AUTH ? !!saved.data?.items.some((c) => c.id === card.id) : !!card.inWatchlist;
+}
+
 export function SaveButton({ card, className = "" }: { card: Card; className?: string }) {
   const { profile } = useMe();
   const qc = useQueryClient();
   const { toast } = useToast();
+  const inList = useInMyList(card);
+  const key = ["watchlist", profile?.id];
   const m = useMutation({
-    mutationFn: () => api.setWatchlist(card.id, !card.inWatchlist),
-    onSuccess: (r) => { toast(r.inWatchlist ? `Added ${card.name} to My List` : `Removed ${card.name} from My List`); qc.invalidateQueries({ queryKey: ["home"] }); qc.invalidateQueries({ queryKey: ["titles"] }); qc.invalidateQueries({ queryKey: ["watchlist"] }); qc.invalidateQueries({ queryKey: ["title", card.id] }); },
-    onError: (e) => toast(errMsg(e), "bad"),
+    mutationFn: (on: boolean) => api.setWatchlist(card.id, on),
+    // The button flips at once; if the server says no, it flips back and says why.
+    onMutate: async (on) => {
+      if (!REAL_AUTH) return undefined;
+      await qc.cancelQueries({ queryKey: key });
+      const before = qc.getQueryData<Saved>(key);
+      qc.setQueryData<Saved>(key, (old) => old && { ...old, items: on ? [{ ...card, inWatchlist: true }, ...old.items.filter((c) => c.id !== card.id)] : old.items.filter((c) => c.id !== card.id) });
+      return { before };
+    },
+    onSuccess: (r) => {
+      toast(r.inWatchlist ? `Added ${card.name} to My List` : `Removed ${card.name} from My List`);
+      if (!REAL_AUTH) { qc.invalidateQueries({ queryKey: ["home"] }); qc.invalidateQueries({ queryKey: ["titles"] }); qc.invalidateQueries({ queryKey: ["title", card.id] }); }
+    },
+    onError: (e, _on, ctx) => { if (ctx?.before) qc.setQueryData(key, ctx.before); toast(errMsg(e), "bad"); },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ["watchlist"] }); },
   });
-  if (!profile || REAL_AUTH) return null; // My List has no real API yet
+  if (!profile) return null;
   return (
-    <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); m.mutate(); }} disabled={m.isPending} aria-pressed={!!card.inWatchlist} aria-label={card.inWatchlist ? `Remove ${card.name} from My List` : `Add ${card.name} to My List`}
+    <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); m.mutate(!inList); }} disabled={m.isPending} aria-pressed={inList} aria-label={inList ? `Remove ${card.name} from My List` : `Add ${card.name} to My List`}
       className={`grid size-9 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-amber hover:text-black ${className}`}>
-      {card.inWatchlist ? <BookmarkCheck className="size-4" /> : <Bookmark className="size-4" />}
+      {inList ? <BookmarkCheck className="size-4" /> : <Bookmark className="size-4" />}
     </button>
   );
 }

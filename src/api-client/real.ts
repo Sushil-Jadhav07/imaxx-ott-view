@@ -117,6 +117,24 @@ export interface ApiPlay {
   resume: { positionSeconds: number } | null; nextEpisode: { id: string; seasonNumber: number; episodeNumber: number; title: string } | null;
   access: { via: "free" | "subscription" | "rental" | "purchase"; planName: string | null; rentalExpiresAt: string | null }; ads: ApiAds;
 }
+// ── what the viewer keeps: My List, history, resume points, recommendations, ratings (all per profile) ──
+export interface ApiListPage<T> { items: T[]; page: number; limit: number; total: number }
+export interface ApiWatchlistItem extends ApiCard { addedAt: string }
+export interface ApiHistoryItem extends ApiCard { lastWatchedAt: string; completed: boolean }
+/** Where to continue. For a finished episode this is the next episode at 0 s. */
+export interface ApiResume {
+  episodeId: string | null; seasonNumber?: number; episodeNumber?: number; episodeTitle?: string;
+  positionSeconds: number; durationSeconds: number | null; progressPercent?: number;
+}
+export interface ApiContinueItem extends ApiCard { resume: ApiResume | null; lastWatchedAt: string }
+export interface ApiRecommendations { basedOn: "history" | "newest"; items: ApiCard[] }
+export interface ApiRatingSummary { average: number | null; count: number; distribution: Record<string, number> }
+export interface ApiReview { id: string; rating: number; body: string | null; createdAt: string; edited: boolean; author: { name: string; avatar: string | null }; isMine: boolean }
+export interface ApiReviewPage extends ApiListPage<ApiReview> { summary: ApiRatingSummary }
+export interface ApiMyReview { id: string; rating: number; body: string | null; status: "published" | "hidden"; createdAt: string; updatedAt: string }
+export type ReviewReportReason = "spam" | "offensive" | "spoiler" | "other";
+export type ProblemReason = "not_playing" | "buffering" | "audio_out_of_sync" | "wrong_subtitles" | "wrong_audio_language" | "poor_quality" | "inappropriate_content" | "wrong_information" | "other";
+
 export interface TvCode { code: string; pollToken: string; qrPayload: string; expiresIn: number; pollInterval: number }
 export type TvStatus = { status: "pending" } | { status: "expired" } | ({ status: "approved" } & AuthResult);
 export type PinProof = { currentPin?: string; password?: string; otp?: string };
@@ -126,6 +144,11 @@ export function createRealApi(c: RealClient, store?: KeyStore) {
   const authed = <T,>(method: string, path: string, body?: unknown, headers?: Record<string, string>) => c.request<T>(method, path, { body, headers });
   /** Public catalogue read. Signed in: the token goes along, plus the profile in use for its age limit. */
   const read = <T,>(path: string, profileId?: string) => c.request<T>("GET", path, { auth: !!c.getTokens(), headers: profileId ? { "x-profile-id": profileId } : undefined });
+  /** A call for one profile. Without a profile the server would answer PROFILE_REQUIRED, so say so without the round trip. */
+  const mine = <T,>(method: string, path: string, profileId: string | undefined, body?: unknown) => {
+    if (!profileId) return Promise.reject(new ApiClientError(400, "PROFILE_REQUIRED", "Choose who is watching first."));
+    return c.request<T>(method, path, { body, headers: { "x-profile-id": profileId } });
+  };
   const title = (idOrSlug: string) => `/titles/${encodeURIComponent(idOrSlug)}`;
   const device = (platform: DevicePlatform = "web") => (store ? getDevice(platform, store) : getDevice(platform));
   /** Any call that signs in: send the device, keep the token pair. */
@@ -208,6 +231,24 @@ export function createRealApi(c: RealClient, store?: KeyStore) {
     categories: () => read<ApiCategory[]>("/categories"),
     genres: () => read<ApiGenre[]>("/genres"),
     contentLanguages: () => read<ApiLanguage[]>("/languages?type=content"),
+
+    // My List, history, resume points and recommendations: all need the profile in use (PROFILE_REQUIRED without it)
+    watchlist: (page: number, limit: number, profileId?: string) => mine<ApiListPage<ApiWatchlistItem>>("GET", `/me/watchlist${qs({ page, limit })}`, profileId),
+    addToWatchlist: (titleId: string, profileId?: string) => mine<{ inWatchlist: boolean }>("PUT", `/me/watchlist/${encodeURIComponent(titleId)}`, profileId),
+    removeFromWatchlist: (titleId: string, profileId?: string) => mine<{ inWatchlist: boolean }>("DELETE", `/me/watchlist/${encodeURIComponent(titleId)}`, profileId),
+    continueWatching: (limit: number, profileId?: string) => mine<ApiContinueItem[]>("GET", `/me/continue-watching${qs({ limit })}`, profileId),
+    history: (page: number, limit: number, profileId?: string) => mine<ApiListPage<ApiHistoryItem>>("GET", `/me/history${qs({ page, limit })}`, profileId),
+    removeFromHistory: (titleId: string, profileId?: string) => mine<{ removed: boolean }>("DELETE", `/me/history/${encodeURIComponent(titleId)}`, profileId),
+    recommendations: (limit: number, profileId?: string) => mine<ApiRecommendations>("GET", `/me/recommendations${qs({ limit })}`, profileId),
+
+    // ratings, reviews and reports. Reading is public; `isMine` is filled when the call carries the login and the profile.
+    reviews: (idOrSlug: string, q: { sort?: "recent" | "highest" | "lowest"; withText?: boolean; page?: number; limit?: number }, profileId?: string) =>
+      read<ApiReviewPage>(`${title(idOrSlug)}/reviews${qs({ ...q, withText: q.withText === undefined ? undefined : String(q.withText) })}`, profileId),
+    putReview: (idOrSlug: string, b: { rating: number; body?: string | null }, profileId?: string) =>
+      mine<{ review: ApiMyReview; summary: ApiRatingSummary }>("PUT", `${title(idOrSlug)}/review`, profileId, b),
+    deleteReview: (idOrSlug: string, profileId?: string) => mine<{ deleted: boolean; summary: ApiRatingSummary }>("DELETE", `${title(idOrSlug)}/review`, profileId),
+    reportReview: (id: string, b: { reason: ReviewReportReason; note?: string }) => authed<{ reported: boolean }>("POST", `/reviews/${encodeURIComponent(id)}/report`, b),
+    reportProblem: (b: { titleId: string; episodeId?: string; reason: ProblemReason; message?: string }) => authed<{ id: string; received: boolean }>("POST", "/reports", b),
 
     // plans and what the viewer owns
     plans: () => open<ApiPlan[]>("GET", "/plans"),

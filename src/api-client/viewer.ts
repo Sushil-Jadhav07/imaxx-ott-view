@@ -1,5 +1,5 @@
 import type {
-  AccessDecision, BillingOverview, Checkout, CheckoutInput, Device, HomePayload, LiveEvent, Me, Notification, Paged, PlaybackSource, Plan, Profile, ProfileInput, ReferralOverview, Review, ReviewInput,
+  AccessDecision, BillingOverview, Checkout, CheckoutInput, Device, HomePayload, LiveEvent, Me, Notification, Paged, PlaybackSource, Plan, Profile, ProfileInput, ReferralOverview, RatingSummary, Review, ReviewInput,
   RewardsOverview, Ticket, TitleCard, TitleDetail, TicketInput, User, Quality, ReportInput,
 } from "../contracts";
 import { REAL_AUTH } from "../lib/flags";
@@ -62,8 +62,13 @@ function createDemoApi(o: ClientOptions) {
     setWatchlist: (id: string, on: boolean) => r<{ inWatchlist: boolean }>(on ? "PUT" : "DELETE", `watchlist/${id}`),
     getHistory: () => r<{ items: HistoryRow[] }>("GET", "history"),
     setReminder: (id: string, on: boolean) => r<{ reminder: boolean }>(on ? "POST" : "DELETE", `reminders/${id}`),
-    getReviews: (id: string) => r<{ items: Review[] }>("GET", `reviews/${id}`),
-    postReview: (b: ReviewInput) => r<{ review: Review; message: string }>("POST", "reviews", b),
+    /** Real catalogue adds the star summary and the total; the demo sends the list only. */
+    getReviews: (id: string) => r<{ items: Review[]; summary?: RatingSummary; total?: number }>("GET", `reviews/${id}`),
+    postReview: (b: ReviewInput) => r<{ review: Review; message: string; summary?: RatingSummary }>("POST", "reviews", b),
+    /** Real catalogue only: take back my rating and review. The demo has no such call. */
+    deleteReview: undefined as ((titleId: string) => Promise<{ ok: true; summary?: RatingSummary }>) | undefined,
+    /** Real catalogue only: drop a title from watch history (and Continue watching). */
+    removeHistory: undefined as ((titleId: string) => Promise<{ ok: true }>) | undefined,
     postReport: (b: ReportInput) => r<{ message: string }>("POST", "reports", b),
     // playback
     startPlayback: (b: { titleId: string; episodeId?: string; downloadId?: string }) => r<PlaybackSource>("POST", "playback/start", b),

@@ -1,9 +1,9 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
-import { Bell, BookmarkX, Check, History, Play } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, BookmarkX, Check, History, Play, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { buttonClass, EmptyState, ErrorState, Skeleton } from "@/ui";
+import { buttonClass, EmptyState, ErrorState, Skeleton, useToast } from "@/ui";
 import type { HistoryRow } from "@/api-client";
 import { api, errMsg, fmtDate, mins, useMe } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
@@ -23,6 +23,13 @@ function dayGroup(iso: string) {
 const watchedAt = (iso: string) => { const g = dayGroup(iso); const t = new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }); return g === "Today" || g === "Yesterday" ? `Watched ${g}, ${t}` : `Watched ${fmtDate(iso)}`; };
 
 function HistoryList({ items }: { items: HistoryRow[] }) {
+  const qc = useQueryClient(); const { toast } = useToast();
+  // Real API only: dropping a title from history also drops it from Continue watching.
+  const remove = useMutation({
+    mutationFn: (h: HistoryRow) => api.removeHistory!(h.id),
+    onSuccess: (_r, h) => { toast(`Removed ${h.name} from your history`); qc.invalidateQueries({ queryKey: ["history"] }); qc.invalidateQueries({ queryKey: ["home"] }); qc.invalidateQueries({ queryKey: ["title", h.id] }); },
+    onError: (e) => toast(errMsg(e), "bad"),
+  });
   const groups: [string, HistoryRow[]][] = [];
   for (const h of items) { const g = dayGroup(h.watchedAt); const last = groups[groups.length - 1]; if (last && last[0] === g) last[1].push(h); else groups.push([g, [h]]); }
   return (
@@ -45,7 +52,8 @@ function HistoryList({ items }: { items: HistoryRow[] }) {
                 <div className="col-span-2 sm:col-span-1">
                   {h.completed
                     ? <span className={buttonClass("outline", "md", "pointer-events-none w-full min-w-28 border-line text-muted sm:w-auto")}><Check className="size-4" aria-hidden />Watched</span>
-                    : <Link href={`/watch/${h.id}${h.episodeId ? `?ep=${h.episodeId}` : ""}`} className={buttonClass("primary", "md", "w-full min-w-28 sm:w-auto")}><Play className="size-4 fill-current" aria-hidden />Resume</Link>}
+                    : <Link href={REAL_AUTH && h.type === "series" && !h.episodeId ? `/title/${h.id}` : `/watch/${h.id}${h.episodeId ? `?ep=${h.episodeId}` : ""}`} className={buttonClass("primary", "md", "w-full min-w-28 sm:w-auto")}><Play className="size-4 fill-current" aria-hidden />Resume</Link>}
+                  {api.removeHistory && <button type="button" onClick={() => remove.mutate(h)} disabled={remove.isPending && remove.variables?.id === h.id} aria-label={`Remove ${h.name} from history`} className="mt-2 inline-flex items-center gap-1 text-xs text-dim hover:text-text disabled:opacity-50"><X className="size-3.5" aria-hidden />Remove</button>}
                 </div>
               </li>
             ))}

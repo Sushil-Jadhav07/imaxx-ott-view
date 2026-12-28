@@ -1,18 +1,19 @@
 "use client";
-import type { TitleDetail } from "@/contracts";
+import type { Review, TitleDetail } from "@/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronLeft, Clapperboard, Download, Flag, Lock, Play, Plus, Star, Timer } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge, Button, buttonClass, Dialog, EmptyState, ErrorState, Field, Notice, Select, Skeleton, Textarea, useToast } from "@/ui";
 import { ApiClientError } from "@/api-client";
+import { PROBLEM_REASONS, REVIEW_REPORT_REASONS } from "@/api-client/engage";
 import { ageText, api, errMsg, fmtDate, getNetwork, mins, money, timeLeft, useMe } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
 import { PinDialog } from "./PinDialog";
 import { ApiTrailer } from "./real/TrailerVideo";
 import { RealTitleActions } from "./real/RealTitleActions";
 import { HRail, PosterTile, SafeImg, WRAP } from "./home/parts";
-import { RemindButton, SaveButton } from "./TitleCard";
+import { RemindButton, SaveButton, useInMyList } from "./TitleCard";
 
 function useCountdown(iso?: string) {
   const [now, setNow] = useState(() => Date.now());
@@ -88,7 +89,7 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
                 <Button size="lg" onClick={() => setPin(true)}><Lock className="size-5" aria-hidden />Enter PIN to watch</Button>
               ) : null}
               {(REAL_AUTH ? d.hasTrailer : t.trailerMediaId) && <Button variant="outline" size="lg" className="bg-black/30 backdrop-blur-sm" onClick={() => setTrailer(true)}><Clapperboard className="size-5" aria-hidden />Trailer</Button>}
-              {signedIn && !t.comingSoon && !REAL_AUTH && <MyListButton card={d.card} inList={d.inWatchlist} />}
+              {signedIn && !t.comingSoon && <MyListButton card={d.card} inList={d.inWatchlist} />}
               {a.allowed && t.downloadable && !REAL_AUTH && <Button variant="secondary" size="lg" loading={dl.isPending} onClick={() => dl.mutate()}><Download className="size-5" aria-hidden />Download</Button>}
             </div>
             {!REAL_AUTH && !a.allowed && a.reason && a.action !== "login" && <Notice tone={a.action === "blocked" || a.action === "limit" ? "bad" : "info"} className="mt-4 max-w-xl" title={a.action === "blocked" ? "Cannot play on this profile" : undefined}>{a.reason}</Notice>}
@@ -152,11 +153,11 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
                 <div key={k}><dt className="text-dim">{k}</dt><dd className="mt-0.5">{v}</dd></div>) : null)}
             </dl>
             <div className="mt-8"><CastCrew t={t} /></div>
-            {signedIn && !REAL_AUTH && <button onClick={() => setReport(true)} className="mt-6 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><Flag className="size-4" aria-hidden />Report this title</button>}
+            {signedIn && <button onClick={() => setReport(true)} className="mt-6 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text"><Flag className="size-4" aria-hidden />Report this title</button>}
           </section>
         )}
       </div>
-      <div className={`${WRAP} border-t border-line-soft py-10`}>{REAL_AUTH ? <p className="text-sm text-muted">Ratings and reviews are coming soon.</p> : <Reviews d={d} signedIn={signedIn} kids={kids} />}</div>
+      <div className={`${WRAP} border-t border-line-soft py-10`}><Reviews d={d} signedIn={signedIn} kids={kids} /></div>
 
       <PinDialog open={pin} scope="title" onClose={() => setPin(false)} onVerified={() => { setPin(false); qc.invalidateQueries({ queryKey: ["title", t.id] }); toast("PIN accepted"); }} title="Restricted title" description="Enter the profile PIN to watch this title." />
       <TrailerDialog open={trailer} onClose={() => setTrailer(false)} id={t.id} src={d.trailer?.url} name={t.name} />
@@ -165,7 +166,9 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
   );
 }
 
-function MyListButton({ card, inList }: { card: TitleDetail["card"]; inList: boolean }) {
+function MyListButton({ card, inList: demoInList }: { card: TitleDetail["card"]; inList: boolean }) {
+  const real = useInMyList(card);
+  const inList = REAL_AUTH ? real : demoInList; // the real catalogue answers from the profile's list, the demo from the title
   return <span className="flex items-center gap-2 text-sm text-text/85"><SaveButton card={{ ...card, inWatchlist: inList }} className="!size-12 !rounded-lg !border !border-amber/70 !bg-black/30 !text-amber hover:!bg-amber hover:!text-[#14110b]" />{inList ? "In My List" : "Add to My List"}</span>;
 }
 
@@ -191,12 +194,15 @@ function TrailerDialog({ open, onClose, id, src, name }: { open: boolean; onClos
 
 const REASONS = ["Wrong age rating", "Inappropriate content", "Spam or scam link", "Copyright concern", "Video or audio problem", "Other"];
 export function ReportDialog({ open, onClose, targetKind, targetId }: { open: boolean; onClose: () => void; targetKind: "title" | "review"; targetId: string }) {
-  const { toast } = useToast(); const [reason, setReason] = useState(REASONS[0]); const [details, setDetails] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const { toast } = useToast();
+  // The real API has its own list of reasons for a review and for a problem with a title.
+  const reasons = REAL_AUTH ? (targetKind === "review" ? REVIEW_REPORT_REASONS : PROBLEM_REASONS).map((r) => r.label) : REASONS;
+  const [reason, setReason] = useState(reasons[0]); const [details, setDetails] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   const go = async () => { setBusy(true); setErr(""); try { const r = await api.postReport({ targetKind, targetId, reason, details }); toast(r.message); onClose(); } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); } };
   return (
     <Dialog open={open} onClose={onClose} title={`Report this ${targetKind}`} description="A moderator will review it in the admin dashboard." footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={busy} onClick={go}>Send report</Button></>}>
       <div className="grid gap-3">
-        <Field label="Reason">{(p) => <Select {...p} value={reason} onChange={setReason} options={REASONS} />}</Field>
+        <Field label="Reason">{(p) => <Select {...p} value={reason} onChange={setReason} options={reasons} />}</Field>
         <label className="grid gap-1.5 text-[13px] font-medium text-muted">Details (optional)<Textarea value={details} onChange={(e) => setDetails(e.target.value)} maxLength={500} /></label>
         {err && <p role="alert" className="text-sm text-bad">{err}</p>}
       </div>
@@ -205,38 +211,63 @@ export function ReportDialog({ open, onClose, targetKind, targetId }: { open: bo
 }
 
 function Reviews({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids: boolean }) {
-  const qc = useQueryClient(); const { toast } = useToast();
-  const list = useQuery({ queryKey: ["reviews", d.title.id], queryFn: () => api.getReviews(d.title.id) });
-  const [rating, setRating] = useState(d.myReview?.rating ?? 0); const [body, setBody] = useState(d.myReview?.body ?? ""); const [err, setErr] = useState(""); const [reportId, setReportId] = useState<string | null>(null);
-  const post = useMutation({ mutationFn: () => api.postReview({ titleId: d.title.id, rating, body }), onSuccess: (r) => { toast(r.message); setErr(""); qc.invalidateQueries({ queryKey: ["reviews", d.title.id] }); qc.invalidateQueries({ queryKey: ["title", d.title.id] }); }, onError: (e) => setErr(errMsg(e)) });
+  const { profile } = useMe();
+  const list = useQuery({ queryKey: ["reviews", d.title.id, profile?.id ?? "guest"], queryFn: () => api.getReviews(d.title.id) });
+  const [reportId, setReportId] = useState<string | null>(null);
+  // The real list marks the viewer's own review; the demo hands it over with the title.
+  const mine: Review | undefined = REAL_AUTH ? list.data?.items.find((r) => r.isMine) : d.myReview;
+  // The real list also holds star-only ratings: others' show in the summary, only reviews with words (and your own) are listed.
+  const shown = (list.data?.items ?? []).filter((r) => !REAL_AUTH || r.isMine || r.body.trim());
+  const sum = list.data?.summary;
   return (
     <section aria-labelledby="rev-h">
       <h2 id="rev-h" className="mb-4 text-xl font-semibold">Ratings and reviews</h2>
+      {sum && sum.count > 0 && sum.average !== null && (
+        <p className="-mt-2 mb-4 flex items-center gap-2 text-sm text-text/85" data-testid="rating-summary"><Star className="size-4 fill-amber text-amber" aria-hidden /><strong>{sum.average.toFixed(1)}</strong><span className="text-dim">out of 5 · {sum.count} rating{sum.count === 1 ? "" : "s"}</span></p>
+      )}
       <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
         <ul className="grid content-start gap-3">
           {list.isLoading && <Skeleton className="h-20" />}
-          {list.data?.items.length === 0 && <li><EmptyState title="No reviews yet">Be the first to rate this title.</EmptyState></li>}
-          {list.data?.items.map((r) => (
-            <li key={r.id} className="rounded-xl border border-line bg-surface p-4">
-              <div className="flex items-center justify-between"><p className="font-medium">{r.author}</p><span className="flex items-center gap-0.5" aria-label={`${r.rating} out of 5`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`size-4 ${n <= r.rating ? "fill-amber text-amber" : "text-line"}`} aria-hidden />)}</span></div>
-              <p className="mt-1 text-sm text-white/85">{r.body}</p>
-              <div className="mt-2 flex items-center gap-3 text-xs text-dim">{fmtDate(r.createdAt)}{signedIn && <button onClick={() => setReportId(r.id)} className="inline-flex items-center gap-1 hover:text-white"><Flag className="size-3" aria-hidden />Report</button>}</div>
+          {list.error && <li><ErrorState message={errMsg(list.error)} onRetry={() => list.refetch()} /></li>}
+          {list.data && shown.length === 0 && <li><EmptyState title="No reviews yet">{REAL_AUTH && sum && sum.count > 0 ? "Ratings are in, but nobody has written a review yet." : "Be the first to rate this title."}</EmptyState></li>}
+          {shown.map((r) => (
+            <li key={r.id} className="rounded-xl border border-line bg-surface p-4" data-testid="review">
+              <div className="flex items-center justify-between"><p className="font-medium">{r.isMine ? "You" : r.author}</p><span className="flex items-center gap-0.5" aria-label={`${r.rating} out of 5`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`size-4 ${n <= r.rating ? "fill-amber text-amber" : "text-line"}`} aria-hidden />)}</span></div>
+              {r.body.trim() && <p className="mt-1 text-sm text-white/85">{r.body}</p>}
+              <div className="mt-2 flex items-center gap-3 text-xs text-dim">{fmtDate(r.createdAt)}{r.edited && <span>edited</span>}{signedIn && !r.isMine && <button onClick={() => setReportId(r.id)} className="inline-flex items-center gap-1 hover:text-white"><Flag className="size-3" aria-hidden />Report</button>}</div>
             </li>
           ))}
+          {REAL_AUTH && list.data && list.data.total !== undefined && list.data.total > list.data.items.length && <li className="text-xs text-dim">Showing the latest {list.data.items.length} of {list.data.total} ratings.</li>}
         </ul>
         <div className="rounded-xl border border-line bg-surface p-4">
           {!signedIn ? <p className="text-sm text-muted"><Link href={`/login?next=/title/${d.title.id}`} className="text-amber hover:underline">Sign in</Link> to rate and review.</p>
-            : kids ? <p className="text-sm text-muted">Reviews are turned off on Kids profiles.</p> : (
-            <form onSubmit={(e) => { e.preventDefault(); if (!rating) return setErr("Pick a star rating."); post.mutate(); }} className="grid gap-3">
-              <p className="font-medium">{d.myReview ? "Update your review" : "Write a review"}</p>
-              <div role="radiogroup" aria-label="Rating" className="flex gap-1">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} onClick={() => setRating(n)}><Star className={`size-7 ${n <= rating ? "fill-amber text-amber" : "text-line"}`} /></button>)}</div>
-              <Textarea aria-label="Your review" value={body} onChange={(e) => setBody(e.target.value)} placeholder="What did you think?" maxLength={600} />
-              {err && <p role="alert" className="text-sm text-bad">{err}</p>}
-              <Button type="submit" loading={post.isPending}><Plus className="size-4" aria-hidden /><Check className="hidden" />Post review</Button>
-            </form>)}
+            : kids && !REAL_AUTH ? <p className="text-sm text-muted">Reviews are turned off on Kids profiles.</p>
+            : <ReviewForm key={mine ? `${mine.id}:${mine.rating}:${mine.body}` : "new"} d={d} mine={mine} textAllowed={!(kids && REAL_AUTH)} />}
         </div>
       </div>
       <ReportDialog open={!!reportId} onClose={() => setReportId(null)} targetKind="review" targetId={reportId ?? ""} />
     </section>
+  );
+}
+
+/** Stars and words. Rebuilt (keyed) whenever the saved review changes, so it always starts from what is saved. */
+function ReviewForm({ d, mine, textAllowed }: { d: TitleDetail; mine?: Review; textAllowed: boolean }) {
+  const qc = useQueryClient(); const { toast } = useToast();
+  const [rating, setRating] = useState(mine?.rating ?? 0); const [body, setBody] = useState(mine?.body ?? ""); const [err, setErr] = useState("");
+  const done = () => { qc.invalidateQueries({ queryKey: ["reviews", d.title.id] }); qc.invalidateQueries({ queryKey: ["title", d.title.id] }); };
+  const post = useMutation({ mutationFn: () => api.postReview({ titleId: d.title.id, rating, body: textAllowed ? body : "" }), onSuccess: (r) => { toast(r.message); setErr(""); done(); }, onError: (e) => setErr(errMsg(e)) });
+  const remove = useMutation({ mutationFn: () => api.deleteReview!(d.title.id), onSuccess: () => { toast("Your rating is removed."); setErr(""); done(); }, onError: (e) => setErr(errMsg(e)) });
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (!rating) return setErr("Pick a star rating."); post.mutate(); }} className="grid gap-3">
+      <p className="font-medium">{mine ? "Update your review" : "Write a review"}</p>
+      <div role="radiogroup" aria-label="Rating" className="flex gap-1">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} onClick={() => setRating(n)}><Star className={`size-7 ${n <= rating ? "fill-amber text-amber" : "text-line"}`} /></button>)}</div>
+      {textAllowed ? <Textarea aria-label="Your review" value={body} onChange={(e) => setBody(e.target.value)} placeholder={REAL_AUTH ? "What did you think? (optional)" : "What did you think?"} maxLength={REAL_AUTH ? 1000 : 600} />
+        : <p className="text-xs text-dim">Kids profiles can give stars but cannot write a review.</p>}
+      {err && <p role="alert" className="text-sm text-bad">{err}</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" loading={post.isPending}><Plus className="size-4" aria-hidden /><Check className="hidden" />{REAL_AUTH && mine ? "Save changes" : "Post review"}</Button>
+        {mine && api.deleteReview && <Button type="button" variant="ghost" loading={remove.isPending} onClick={() => remove.mutate()}>Remove mine</Button>}
+      </div>
+    </form>
   );
 }

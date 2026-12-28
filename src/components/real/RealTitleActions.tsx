@@ -21,6 +21,9 @@ export function RealTitleActions({ d, signedIn }: { d: TitleDetail; signedIn: bo
   useEffect(() => { if (!rental) return; const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, [rental]);
 
   const here = `/title/${t.id}`;
+  // The server's resume point for this profile (Continue watching): an unfinished title says Resume and opens the right episode.
+  const resuming = !!d.progress && !d.progress.completed;
+  const resumeEp = resuming ? d.progress!.episodeId : undefined;
   const rentable = types.includes("rent") && t.rentPrice !== undefined;
   const buyable = types.includes("buy") && t.buyPrice !== undefined;
   const subscribable = types.includes("subscription");
@@ -42,7 +45,7 @@ export function RealTitleActions({ d, signedIn }: { d: TitleDetail; signedIn: bo
   return (
     <>
       {canPlay ? (
-        <Link href={`/watch/${t.id}`} data-testid="play-link" className={buttonClass("primary", "lg", "min-w-40")}><Play className="size-5 fill-current" aria-hidden />Play</Link>
+        <Link href={`/watch/${t.id}${resumeEp ? `?ep=${resumeEp}` : ""}`} data-testid="play-link" className={buttonClass("primary", "lg", "min-w-40")}><Play className="size-5 fill-current" aria-hidden />{resuming ? "Resume" : "Play"}{resuming && d.nextUp?.label ? <span className="text-xs font-medium opacity-80">{d.nextUp.label}</span> : null}</Link>
       ) : (
         <>
           {subscribable && <Link href={`/plans?next=${encodeURIComponent(here)}`} data-testid="subscribe-cta" className={buttonClass("primary", "lg")}>Subscribe to watch</Link>}
