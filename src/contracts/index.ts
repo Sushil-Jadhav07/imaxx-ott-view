@@ -119,6 +119,7 @@ export interface TitleCard {
   poster: string; backdrop: string; kids: boolean; access: AccessType; comingSoon: boolean; releaseDate?: Iso;
   rating: number; top10Rank?: number; tagline: string; runtimeMin: number; /** Series only, set on catalogue lists. */ seasons?: number; progressPct?: number; episodeLabel?: string; inWatchlist?: boolean;
   reminder?: boolean;
+  /** Real API only: average star rating (null until someone rates) and how many ratings. */ avgRating?: number | null; ratingTotal?: number;
 }
 
 /* ───────────── users, profiles, sessions ───────────── */

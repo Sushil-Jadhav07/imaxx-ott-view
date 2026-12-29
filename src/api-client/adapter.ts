@@ -56,14 +56,19 @@ export function toProfileBody(b: Partial<ProfileInput>): ProfileBody {
 }
 
 /* ───────────── catalogue ───────────── */
-// Cards carry no genres, language, runtime or rating: those stay empty/0 and the screens leave them out.
+// Cards may carry genres, language, runtime and rating (added 29 Dec); older answers do not, and then those stay empty/0 and the screens leave them out.
 const toAccess = (types: string[]): AccessType => (types.includes("free") ? "free" : types.includes("subscription") || !types.length ? "subscription" : "rent_buy");
 const minutes = (seconds: number | null) => (seconds ? Math.max(1, Math.round(seconds / 60)) : 0);
 
+/** Movies only: `runtimeMinutes`, else the length in seconds. A series has no single runtime. */
+const cardRuntime = (c: ApiCard) => (c.type !== "movie" ? 0 : typeof c.runtimeMinutes === "number" && c.runtimeMinutes > 0 ? Math.round(c.runtimeMinutes) : minutes(c.durationSeconds ?? null));
+
 export const toCard = (c: ApiCard, comingSoon = false): TitleCard => ({
-  id: c.id, type: c.type, name: c.title, year: c.releaseYear ?? 0, ageRating: ratingToAge(c.ageRating, false), genres: [], language: "",
+  id: c.id, type: c.type, name: c.title, year: c.releaseYear ?? 0, ageRating: ratingToAge(c.ageRating, false),
+  genres: (c.genres ?? []).map((g) => g.name).filter(Boolean), language: c.language?.name ?? "",
+  avgRating: typeof c.rating?.average === "number" ? c.rating.average : null, ratingTotal: c.rating?.count ?? 0,
   poster: c.posterUrl ?? "", backdrop: c.bannerUrl ?? c.thumbnailUrl ?? "", kids: false, access: toAccess(c.accessTypes),
-  comingSoon, releaseDate: comingSoon ? c.publishAt ?? undefined : undefined, rating: 0, tagline: c.shortSynopsis ?? "", runtimeMin: 0,
+  comingSoon, releaseDate: comingSoon ? c.publishAt ?? undefined : undefined, rating: 0, tagline: c.shortSynopsis ?? "", runtimeMin: cardRuntime(c),
 });
 
 const ROW_NAMES: Record<string, string> = { top10: "Top 10", new_releases: "New releases", coming_soon: "Coming soon", watchlist: "My List" };
@@ -104,8 +109,8 @@ export const toEpisodes = (s: ApiSeason): Episode[] => s.episodes.map((e) => ({
 /** A title page. Playing, My List and renting are not wired yet, so access is "not allowed" and the screens say "coming soon". */
 export function toTitleDetail(d: ApiTitle, episodes: Episode[], similar: TitleCard[]): TitleDetail {
   const card: TitleCard = {
-    ...toCard(d, d.isComingSoon), genres: d.genres.map((g) => g.name), language: d.originalLanguage?.name ?? "",
-    runtimeMin: minutes(d.durationSeconds), releaseDate: d.releaseDate ?? d.publishAt ?? undefined,
+    ...toCard(d, d.isComingSoon), genres: d.genres.map((g) => g.name), language: d.originalLanguage?.name ?? d.language?.name ?? "",
+    runtimeMin: d.type === "movie" ? cardRuntime(d) : 0, releaseDate: d.releaseDate ?? d.publishAt ?? undefined,
   };
   return {
     card, episodes, similar,

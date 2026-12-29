@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { Button, buttonClass, EmptyState, ErrorState, Skeleton, useToast } from "@/ui";
 import type { LiveRow } from "@/api-client";
 import { ApiClientError } from "@/api-client/core";
-import { adsAllowed, liveError, liveReason, pickLiveEvent, pickLiveHome, retryAfter, scheduledAtOf, toLiveSource } from "@/api-client/live";
+import { adsAllowed, liveError, liveUnavailable, liveReason, pickLiveEvent, pickLiveHome, retryAfter, scheduledAtOf, toLiveSource } from "@/api-client/live";
 import { realApi, type ApiLiveCard } from "@/api-client/real";
 import { errMsg, useMe } from "@/lib/client";
 import { RequireAuth } from "../Guard";
@@ -35,7 +35,7 @@ export function RealLiveList() {
   const { loading } = useMe();
   const q = useQuery({ queryKey: ["live", "home", profileId ?? null], queryFn: async () => pickLiveHome(await realApi.live(profileId)), refetchInterval: 15000, enabled: !loading });
   if (loading || q.isLoading) return <div className="p-6"><Skeleton className="h-[360px]" /></div>;
-  if (q.error || !q.data) return <div className="mx-auto max-w-xl p-6"><ErrorState title="Live could not load" message={errMsg(liveError(q.error))} onRetry={() => q.refetch()} /></div>;
+  if (q.error || !q.data) return <div className="mx-auto max-w-xl p-6"><ErrorState title={liveUnavailable(q.error) ? "Live is not available right now" : "Live could not load"} message={errMsg(liveError(q.error))} onRetry={() => q.refetch()} /></div>;
   // An "on air" event whose video has not arrived yet is listed as upcoming, not as LIVE.
   const onAir = q.data.live.filter((c) => c.onAir !== false);
   const waiting = q.data.live.filter((c) => c.onAir === false).map((c) => ({ ...c, status: "scheduled" as const }));
@@ -66,7 +66,7 @@ export function RealLiveWatch({ id }: { id: string }) {
   if (q.error || !event) {
     const missing = q.error instanceof ApiClientError && q.error.code === "LIVE_NOT_FOUND";
     return <div className="mx-auto max-w-xl p-6">{missing ? <EmptyState icon={<VideoOff className="size-8" />} title="Live event not found" action={<Link href="/live" className={buttonClass()}>Back to Live</Link>}>{liveError(q.error) instanceof Error ? (liveError(q.error) as Error).message : ""}</EmptyState>
-      : <ErrorState title="This event could not load" message={errMsg(liveError(q.error))} onRetry={() => q.refetch()} />}</div>;
+      : <ErrorState title={liveUnavailable(q.error) ? "Live is not available right now" : "This event could not load"} message={errMsg(liveError(q.error))} onRetry={() => q.refetch()} />}</div>;
   }
 
   const reason = liveReason(event, signedIn);
@@ -145,6 +145,7 @@ function PlayInner({ id }: { id: string }) {
     LIVE_ENDED: { title: "This stream has ended", text: "There is no replay for this event." },
     LIVE_NOT_FOUND: { title: "Live event not found", text: "It may have been removed." },
     PAYMENT_REQUIRED: { title: "Subscribe to watch", text: "A subscription is needed to watch this event." },
+    LIVE_NOT_CONFIGURED: { title: "Live is not available right now", text: "Live is not available right now. Please check back later." },
     STREAM_OFFLINE: { title: "Waiting for the stream", text: `The broadcaster is on air but the video has not arrived yet. Trying again in ${wait}s.` },
   };
   const v = view[err.code] ?? { title: "Cannot play this right now", text: errMsg(liveError(err)) };

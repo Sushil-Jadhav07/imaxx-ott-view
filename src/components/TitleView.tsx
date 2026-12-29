@@ -13,6 +13,7 @@ import { PinDialog } from "./PinDialog";
 import { ApiTrailer } from "./real/TrailerVideo";
 import { RealTitleActions } from "./real/RealTitleActions";
 import { HRail, PosterTile, SafeImg, WRAP } from "./home/parts";
+import { metaParts, RealRating } from "@/lib/meta";
 import { RemindButton, SaveButton, useInMyList } from "./TitleCard";
 
 function useCountdown(iso?: string) {
@@ -50,7 +51,8 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
   const tabs = isSeries ? ([["episodes", "Episodes"], ["details", "Details"], ...(d.similar.length ? [["similar", "More Like This"]] : [])] as const) : ([["overview", "Overview"], ["details", "Details"]] as const);
   const cur = (tabs as readonly (readonly [string, string])[]).some(([k]) => k === tab) ? tab : tabs[0][0];
   const activeSeason = seasons.includes(season) ? season : seasons[0];
-  const meta = [t.genres.slice(0, 3).join(", "), t.year ? String(t.year) : "", ageText(t.ageRating), t.type === "movie" ? (t.runtimeMin ? mins(t.runtimeMin) : "") : seasons.length ? `${seasons.length} Season${seasons.length > 1 ? "s" : ""}` : "", t.language].filter(Boolean);
+  const real = metaParts(t, seasons.length || undefined);
+  const meta = REAL_AUTH ? [...real, t.year ? String(t.year) : "", ageText(t.ageRating)].filter(Boolean) : [t.genres.slice(0, 3).join(", "), t.year ? String(t.year) : "", ageText(t.ageRating), t.type === "movie" ? (t.runtimeMin ? mins(t.runtimeMin) : "") : seasons.length ? `${seasons.length} Season${seasons.length > 1 ? "s" : ""}` : "", t.language].filter(Boolean);
   const progressEp = d.progress && !d.progress.completed ? d.progress.episodeId : undefined;
   return (
     <article>
@@ -64,8 +66,9 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
             {(t.comingSoon || rentOnly || kids) && <p className="mb-3 flex flex-wrap items-center gap-2">{t.comingSoon && <Badge tone="amber">Coming soon</Badge>}{rentOnly && <Badge tone="amber">Rent or buy</Badge>}{kids && <Badge tone="ok">Kids profile</Badge>}</p>}
             <h1 className="hero-title text-[clamp(3.2rem,7.5vw,6.5rem)] font-normal">{t.name}</h1>
             <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text/85">
+              {REAL_AUTH && <RealRating card={d.card} className="size-4" />}
               {!REAL_AUTH && <span className="inline-flex items-center gap-1"><Star className="size-4 fill-amber text-amber" aria-hidden />{t.rating.toFixed(1)}{t.ratingCount ? <span className="text-dim">({t.ratingCount})</span> : null}</span>}
-              {meta.map((m, k) => <span key={k} className={REAL_AUTH && !k ? "" : "before:mr-3 before:inline-block before:h-3 before:w-px before:bg-text/35 before:align-[-2px] before:content-['']"}>{m}</span>)}
+              {meta.map((m, k) => <span key={k} className={REAL_AUTH && !k && typeof d.card.avgRating !== "number" ? "" : "before:mr-3 before:inline-block before:h-3 before:w-px before:bg-text/35 before:align-[-2px] before:content-['']"}>{m}</span>)}
             </p>
             <p className="mt-4 line-clamp-4 max-w-2xl text-base leading-relaxed text-text/85">{t.synopsis}</p>
 

@@ -10,6 +10,11 @@ import type { ApiContinueItem, ApiHistoryItem, ApiMyReview, ApiResume, ApiReview
 import type { HistoryRow } from "./viewer";
 
 const label = (r: ApiResume | null | undefined) => (r?.seasonNumber && r.episodeNumber ? `S${r.seasonNumber}:E${r.episodeNumber}` : undefined);
+/** "S1 · E4 · The Return" for a series card; nothing for a movie (its resume point has no episode). */
+export function episodeLine(r: ApiResume | null | undefined): string | undefined {
+  if (!r?.seasonNumber || !r.episodeNumber) return undefined;
+  return [`S${r.seasonNumber}`, `E${r.episodeNumber}`, r.episodeTitle?.trim()].filter(Boolean).join(" · ");
+}
 
 /** 0–100 from the server's own percentage, else worked out from the position. Null when the API gave neither. */
 export function resumePercent(r: ApiResume | null | undefined): number | undefined {
@@ -22,14 +27,14 @@ export function resumePercent(r: ApiResume | null | undefined): number | undefin
 export const toWatchlistCard = (i: ApiWatchlistItem): TitleCard => ({ ...toCard(i), inWatchlist: true });
 
 /** A Continue watching card: the progress bar and the "S1:E2" tag come from the resume point. */
-export const toContinueCard = (i: ApiContinueItem): TitleCard => ({ ...toCard(i), progressPct: resumePercent(i.resume), episodeLabel: i.type === "series" ? label(i.resume) : undefined });
+export const toContinueCard = (i: ApiContinueItem): TitleCard => ({ ...toCard(i), progressPct: resumePercent(i.resume), episodeLabel: i.type === "series" ? episodeLine(i.resume) : undefined });
 
 /** Watch history. The resume point (episode, position) only exists for unfinished titles, so it is matched from Continue watching. */
 export function toHistoryRow(h: ApiHistoryItem, resume?: ApiContinueItem): HistoryRow {
   const r = h.completed ? undefined : resume?.resume;
   return {
     ...toCard(h), watchedAt: h.lastWatchedAt, completed: h.completed, positionSec: r?.positionSeconds ?? 0,
-    episodeId: r?.episodeId ?? undefined, progressPct: resumePercent(r), episodeLabel: h.type === "series" ? label(r) : undefined,
+    episodeId: r?.episodeId ?? undefined, progressPct: resumePercent(r), episodeLabel: h.type === "series" ? episodeLine(r) : undefined,
   };
 }
 

@@ -7,7 +7,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Ban, Clapperboard, Lock, MonitorOff, ShieldAlert, WifiOff } from "lucide-react";
 import Link from "next/link";
-import { Button, buttonClass, useToast } from "@/ui";
+import { useState } from "react";
+import { Button, buttonClass, Dialog, useToast } from "@/ui";
 import type { ApiClientError } from "@/api-client";
 import { rupees } from "@/api-client/billing";
 import { realApi } from "@/api-client/real";
@@ -27,14 +28,35 @@ export function offersFrom(options: unknown): Set<Offer> {
   return out;
 }
 
-interface Device { id: string; name: string }
-/** `details.activeDevices` is not described in the API document either: take an id and a name from whichever fields are there. */
+export interface Device { id: string; name: string; platform?: string; watching?: string; lastActiveAt?: string }
+const PLATFORM: Record<string, string> = { web: "Web browser", android: "Android", ios: "iPhone or iPad", tv: "TV", androidtv: "Android TV", android_tv: "Android TV", firetv: "Fire TV", tizen: "Samsung TV", webos: "LG TV" };
+/** What the other screen is playing: the API sends text or a small object. Read both, show nothing if neither is there. */
+function watchingText(w: unknown): string | undefined {
+  if (typeof w === "string") return w.trim() || undefined;
+  if (!w || typeof w !== "object") return undefined;
+  const o = w as Record<string, unknown>;
+  const name = typeof o.title === "string" ? o.title : typeof o.name === "string" ? o.name : "";
+  const ep = typeof o.episodeTitle === "string" ? o.episodeTitle : "";
+  return [name, ep].filter(Boolean).join(" · ") || undefined;
+}
+/** `details.activeDevices`: [{ deviceId, deviceName, platform, watching, lastActiveAt }]. Every field but the id is optional here. */
 export function devicesFrom(list: unknown): Device[] {
   if (!Array.isArray(list)) return [];
   return list.flatMap((d: Record<string, unknown>) => {
     const id = String(d?.deviceId ?? d?.id ?? ""); if (!id) return [];
-    return [{ id, name: String(d?.deviceName ?? d?.name ?? d?.platform ?? "Another device") }];
+    const platform = typeof d.platform === "string" && d.platform ? d.platform : undefined;
+    return [{
+      id, name: String(d?.deviceName ?? d?.name ?? (platform && (PLATFORM[platform.toLowerCase()] ?? platform)) ?? "Another device"), platform,
+      watching: watchingText(d.watching), lastActiveAt: typeof d.lastActiveAt === "string" ? d.lastActiveAt : undefined,
+    }];
   });
+}
+export function sinceText(iso: string | undefined, now = Date.now()): string | undefined {
+  const t = iso ? Date.parse(iso) : NaN; if (!Number.isFinite(t)) return undefined;
+  const m = Math.max(0, Math.round((now - t) / 60000));
+  if (m < 1) return "just now"; if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60); if (h < 24) return `${h} h ago`;
+  return `${Math.round(h / 24)} d ago`;
 }
 
 export function RealDenied({ e, id, onRetry }: { e: ApiClientError; id: string; onRetry: () => void }) {
@@ -52,10 +74,12 @@ export function RealDenied({ e, id, onRetry }: { e: ApiClientError; id: string; 
   const types = title.data?.accessTypes ?? [];
   const offers = fromServer.size ? fromServer : new Set<Offer>((["subscription", "rent", "buy"] as const).filter((o) => types.includes(o)));
   const devices = devicesFrom(e.details?.activeDevices);
+  const maxScreens = typeof e.details?.maxScreens === "number" ? (e.details.maxScreens as number) : undefined;
+  const [sheet, setSheet] = useState(true);
 
   const view = (() => {
     if (code === "PAYMENT_REQUIRED") return { icon: <Lock className="size-10" />, heading: offers.has("subscription") && offers.size === 1 ? "Subscribe to watch" : "Get access to watch" };
-    if (code === "SCREEN_LIMIT_REACHED") return { icon: <MonitorOff className="size-10" />, heading: "Too many screens" };
+    if (code === "SCREEN_LIMIT_REACHED") return { icon: <MonitorOff className="size-10" />, heading: "Watching on another screen" };
     if (code === "VIDEO_NOT_AVAILABLE") return { icon: <Clapperboard className="size-10" />, heading: "Video not ready" };
     if (code === "EPISODE_REQUIRED") return { icon: <Clapperboard className="size-10" />, heading: "Choose an episode" };
     if (code === "PROFILE_REQUIRED" || code === "PROFILE_LOCKED") return { icon: <ShieldAlert className="size-10" />, heading: "Choose who is watching" };
@@ -71,9 +95,7 @@ export function RealDenied({ e, id, onRetry }: { e: ApiClientError; id: string; 
         <span className="text-amber">{view.icon}</span>
         <h1 className="font-display text-5xl">{view.heading}</h1>
         <p className="text-muted" data-testid="denied-message">{e.message}</p>
-        {code === "SCREEN_LIMIT_REACHED" && devices.length > 0 && (
-          <ul className="grid w-full gap-2">{devices.map((d) => <li key={d.id} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface p-3 text-left"><span>{d.name}</span><Button size="sm" variant="danger" loading={stop.isPending && stop.variables === d.id} onClick={() => stop.mutate(d.id)} data-testid="stop-device">Stop playing there</Button></li>)}</ul>
-        )}
+        {code === "SCREEN_LIMIT_REACHED" && <Button size="lg" onClick={() => setSheet(true)} data-testid="show-screens">See where you are watching</Button>}
         <div className="flex flex-wrap justify-center gap-3">
           {code === "PAYMENT_REQUIRED" && <>
             {offers.has("subscription") && <Link href={`/plans?next=${encodeURIComponent(here)}`} data-testid="subscribe-cta" className={buttonClass("primary", "lg")}>See plans</Link>}
@@ -86,6 +108,27 @@ export function RealDenied({ e, id, onRetry }: { e: ApiClientError; id: string; 
           <Link href={t ? here : "/"} className={buttonClass("outline", "lg")}>{t ? "Back to title" : "Home"}</Link>
         </div>
       </div>
+      {code === "SCREEN_LIMIT_REACHED" && (
+        <Dialog open={sheet} onClose={() => setSheet(false)} title="Watching on another screen"
+          description={`Your plan allows ${maxScreens ?? "a limited number of"} ${maxScreens === 1 ? "screen" : "screens"} at a time. Stop one to watch here.`}>
+          <div data-testid="screen-sheet">
+            {devices.length === 0 ? <p className="text-sm text-muted">{e.message}</p> : (
+              <ul className="grid gap-2">{devices.map((d) => {
+                const since = sinceText(d.lastActiveAt);
+                return (
+                  <li key={d.id} data-testid="active-device" className="flex items-center justify-between gap-3 rounded-lg border border-line bg-bg p-3 text-left">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{d.name}</span>
+                      <span className="block truncate text-[13px] text-muted">{[d.platform && (PLATFORM[d.platform.toLowerCase()] ?? d.platform), d.watching && `Watching ${d.watching}`, since && `Active ${since}`].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <Button size="sm" variant="danger" className="shrink-0" loading={stop.isPending && stop.variables === d.id} onClick={() => stop.mutate(d.id)} data-testid="stop-device">Stop watching there</Button>
+                  </li>
+                );
+              })}</ul>
+            )}
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

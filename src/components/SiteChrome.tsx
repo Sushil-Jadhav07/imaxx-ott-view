@@ -116,7 +116,7 @@ function Header() {
 
 export function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const bare = pathname.startsWith("/tv") || pathname.startsWith("/watch");
+  const bare = pathname.startsWith("/tv") || pathname.startsWith("/watch") || pathname === "/pay"; // /pay is a small phone page of its own (no site header)
   if (bare) return <main id="main">{children}</main>;
   const feed = !REAL_AUTH && pathname === "/reels"; // the reels feed fills the viewport, so it has no footer under it
   return (

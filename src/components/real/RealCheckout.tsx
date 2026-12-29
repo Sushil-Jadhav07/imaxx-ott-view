@@ -36,6 +36,7 @@ function Inner() {
 
   const [autoRenew, setAutoRenew] = useState(true);
   const [coupon, setCoupon] = useState(""); const [quote, setQuote] = useState<ApiCouponQuote | null>(null); const [couponErr, setCouponErr] = useState("");
+  const [useCoins, setUseCoins] = useState(false);
   const [phase, setPhase] = useState<Phase>("review");
   const [order, setOrder] = useState<ApiCheckout | null>(null); const [payment, setPayment] = useState<ApiPayment | null>(null);
   const [err, setErr] = useState(""); const [failReason, setFailReason] = useState("");
@@ -43,6 +44,9 @@ function Inner() {
 
   const plans = useQuery({ queryKey: ["plans"], queryFn: async () => toPlanList(await realApi.plans()), enabled: !isTitle });
   const title = useQuery({ queryKey: ["title", target, "checkout"], queryFn: () => api.getTitle(target), enabled: isTitle, retry: false });
+  // The coin balance decides whether the toggle is offered at all. How much the coins take off is the server's call, never worked out here.
+  const coins = useQuery({ queryKey: ["coins", "balance"], queryFn: () => realApi.coins(1, 1), enabled: kind !== "change", retry: false, staleTime: 30_000 });
+  const balance = coins.data?.balance ?? 0;
   const plan: PlanView | undefined = plans.data?.find((p) => p.id === target);
   const change = useQuery({ queryKey: ["plan-change", target, autoRenew], queryFn: () => realApi.planChangePreview(target, autoRenew), enabled: kind === "change" && !!plan && !order, retry: false });
 
@@ -68,7 +72,9 @@ function Inner() {
   }, [phase, order, err, verify]);
 
   const pay = useCallback(async (o: ApiCheckout) => {
-    setFailReason(""); setErr(""); setPhase("awaiting");
+    setFailReason(""); setErr("");
+    if (!o.checkout) { setErr("The payment window could not be prepared. Nothing was charged. Try again."); setPhase("failed"); return; }
+    setPhase("awaiting");
     try {
       await openRazorpay(o.checkout, {
         onPaid: (r) => { paid.current = r; checks.current = 0; void verify(r, o); },
@@ -80,9 +86,10 @@ function Inner() {
 
   const create = useMutation({
     mutationFn: async () => {
-      if (kind === "plan") return realApi.checkoutSubscription({ planId: target, couponCode: quote?.code, autoRenew });
+      if (kind === "plan") return realApi.checkoutSubscription({ planId: target, couponCode: quote?.code, autoRenew, ...(useCoins && balance > 0 ? { useCoins: true } : {}) });
       if (kind === "change") return realApi.changePlan({ planId: target, autoRenew });
-      return kind === "rent" ? realApi.checkoutRent(title.data!.title.id) : realApi.checkoutBuy(title.data!.title.id);
+      const coinsOn = useCoins && balance > 0;
+      return kind === "rent" ? realApi.checkoutRent(title.data!.title.id, coinsOn) : realApi.checkoutBuy(title.data!.title.id, coinsOn);
     },
     onMutate: () => { setErr(""); setPhase("creating"); },
     onSuccess: async (o) => {
@@ -112,7 +119,7 @@ function Inner() {
   const price = isTitle ? (kind === "rent" ? t?.rentPrice : t?.buyPrice) : plan?.price;
   const unavailable = isTitle && price === undefined;
   const back = next || (isTitle ? `/title/${t?.id ?? target}` : "/plans");
-  const test = !!order?.checkout.key.startsWith("rzp_test_");
+  const test = !!order?.checkout?.key.startsWith("rzp_test_");
   const locked = !!order; // coupon and AutoPay cannot change once the payment exists
   const watch = isTitle && t ? (t.type === "series" ? `/title/${t.id}` : `/watch/${t.id}`) : "";
 
@@ -124,7 +131,7 @@ function Inner() {
 
       {phase === "awaiting" && order && (
         <div className="mt-8 grid gap-4" data-testid="awaiting">
-          <Breakdown o={order} name={name} />
+          <Breakdown o={order} name={name} coinsAsked={useCoins && balance > 0} />
           <Status icon={<Loader2 className="size-10 animate-spin text-amber" />} title="Complete the payment in the Razorpay window" testid="awaiting-status">
             {failReason ? <span role="alert" className="text-bad">Attempt failed: {failReason}. You can try again in the window.</span> : "Do not close this page."}
           </Status>
@@ -221,6 +228,13 @@ function Inner() {
             </form>
           )}
 
+          {kind !== "change" && balance > 0 && (
+            <label className="flex items-start gap-3 rounded-xl border border-line bg-surface p-4 text-sm">
+              <input type="checkbox" checked={useCoins} onChange={(e) => setUseCoins(e.target.checked)} className="mt-1 size-4 accent-amber" disabled={locked} data-testid="use-coins" />
+              <span><span className="font-medium">Use my coins</span><span className="block text-muted">You have {balance.toLocaleString("en-IN")} coins. The server takes off up to half of the price, and the total you pay is shown on the next step.</span></span>
+            </label>
+          )}
+
           {(kind === "plan" || kind === "change") && (
             <label className="flex items-start gap-3 rounded-xl border border-line bg-surface p-4 text-sm">
               <input type="checkbox" checked={autoRenew} onChange={(e) => setAutoRenew(e.target.checked)} className="mt-1 size-4 accent-amber" disabled={locked} data-testid="autorenew" />
@@ -247,7 +261,7 @@ function Status({ icon, title, children, testid }: { icon: React.ReactNode; titl
 }
 
 /** The amounts as the server worked them out, shown while the payment window is open. */
-function Breakdown({ o, name }: { o: ApiCheckout; name: string }) {
+function Breakdown({ o, name, coinsAsked }: { o: ApiCheckout; name: string; coinsAsked?: boolean }) {
   const b = o.breakdown;
   return (
     <section aria-label="Payment breakdown" className="rounded-xl border border-line bg-surface p-5" data-testid="breakdown">
@@ -259,6 +273,7 @@ function Breakdown({ o, name }: { o: ApiCheckout; name: string }) {
         <div className="flex justify-between"><dt className="text-muted">{b.pricesIncludeGst ? `GST (${b.gstRate}%, included)` : `GST (${b.gstRate}%)`}</dt><dd>{rupees(b.tax)}</dd></div>
         <div className="flex justify-between border-t border-line-soft pt-2 text-lg font-semibold"><dt>Total today</dt><dd data-testid="server-total">{rupees(o.amount)}</dd></div>
       </dl>
+      {coinsAsked && !(o.coinDiscount ?? 0) && !(o.coinsUsed ?? 0) && <p className="mt-2 text-sm text-muted" data-testid="no-coins-applied">No coins were applied to this payment.</p>}
       {o.trialDays > 0 && <p className="mt-2 text-sm text-info">{o.trialDays}-day free trial{o.nextChargeAt ? `, first charge ${fmtDate(o.nextChargeAt)}` : ""}.</p>}
       {o.autoRenew && o.nextChargeAt && <p className="mt-2 text-sm text-muted">Then {rupees(o.renewalAmount ?? 0)} each period from {fmtDate(o.nextChargeAt)}.</p>}
     </section>

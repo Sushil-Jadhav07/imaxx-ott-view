@@ -59,13 +59,17 @@ export function pickLiveEvent(raw: unknown, idOrSlug: string): ApiLiveEvent {
 /** Why Watch is unavailable: the server's `viewer.reason` when it sends one, else read from the status. `null` = Watch is offered. */
 export function liveReason(e: ApiLiveEvent, signedIn: boolean): LiveViewerReason | null {
   const given = REASONS.find((r) => r === e.viewer?.reason);
-  if (given && !(given === "sign_in" && signedIn)) return given; // "sign_in" from a response fetched before the login is out of date
+  // `viewer.canWatch: true` is the server's yes. (Only a signed-in answer counts: one fetched before the login says "sign_in" and is out of date.)
+  if (e.viewer?.canWatch === true && signedIn) return null;
+  if (given && !(given === "sign_in" && signedIn)) return given;
   if (e.status === "scheduled") return "not_started";
   if (e.status === "cancelled") return "ended";
   if (e.status === "ended" && e.hasReplay === false) return "ended";
   if (!signedIn) return "sign_in";
-  return null;
+  return e.viewer?.canWatch === false ? "subscription_required" : null; // the server said no without a reason we know
 }
+/** GET /live answers 503 LIVE_NOT_CONFIGURED when live streaming is not switched on: not an error to retry, an honest "not available". */
+export const liveUnavailable = (e: unknown) => e instanceof ApiClientError && e.code === "LIVE_NOT_CONFIGURED";
 
 /** The HLS link as a source for the existing player. A live event has no session, resume point or ads. */
 export function toLiveSource(p: ApiLivePlay, poster: string): PlaybackSource {
@@ -102,6 +106,7 @@ export function adsAllowed(a: ApiAdsConfig | undefined): { enabled: boolean; not
 }
 
 const MESSAGES: Record<string, string> = {
+  LIVE_NOT_CONFIGURED: "Live is not available right now.",
   LIVE_NOT_FOUND: "This live event was not found. It may have been removed.",
   LIVE_NOT_STARTED: "This event has not started yet.",
   LIVE_ENDED: "This stream has ended and there is no replay.",

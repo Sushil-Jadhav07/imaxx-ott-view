@@ -33,6 +33,13 @@ export interface ApiCard {
   releaseYear: number | null; accessTypes: string[]; posterUrl: string | null; thumbnailUrl: string | null; bannerUrl: string | null; logoUrl: string | null;
   /** Sent by the server on cards but not in the OpenAPI schema; used only for the Coming Soon date. */
   publishAt?: string | null;
+  /** Added 29 Dec. All optional: older responses do not carry them. `average` is null until the first rating. */
+  rating?: { average: number | null; count: number } | null;
+  genres?: { id?: string; name: string; slug: string }[];
+  language?: { code: string; name: string } | null;
+  durationSeconds?: number | null;
+  /** Movies only; null for series. */
+  runtimeMinutes?: number | null;
 }
 export interface ApiHomeRow { id: string; type: string; title: string | null; subtitle: string | null; cardStyle: string; personal: boolean; items: ApiCard[] }
 export interface ApiHome { page: HomePageName; platform: string | null; rows: ApiHomeRow[] }
@@ -92,10 +99,22 @@ export interface ApiPlanChange {
 }
 export interface ApiCheckout {
   paymentId: string; status: "pending" | "granted"; amount: number; breakdown: ApiBreakdown; autoRenew: boolean; trialDays: number;
-  nextChargeAt?: string; renewalAmount?: number; coinsUsed?: number; coinDiscount?: number; checkout: ApiRazorpayOptions;
+  nextChargeAt?: string; renewalAmount?: number; coinsUsed?: number; coinDiscount?: number; /** Null when there is nothing to pay in the Razorpay window (status "granted"). */ checkout: ApiRazorpayOptions | null;
   /** Only on a plan change. */
   change?: ApiPlanChange;
 }
+// ── pay on the phone for something started on the TV (public, no login: the short code is the key) ──
+export interface ApiPayInfo {
+  code: string; status: "opened" | "paying" | "paid"; kind: "subscription" | "change" | "rent" | "buy";
+  /** Masked by the server, for example "an***@gmail.com". */
+  account: { name: string | null; email: string | null; phone: string | null };
+  plan: { id: string; name: string; period: string; price: number } | null;
+  title: { id: string; slug: string; title: string; posterUrl: string | null; price: number | null; rentHours: number | null } | null;
+  currentPlan: { id: string; name: string } | null; couponCode: string | null;
+  /** True when the TV did not pick a plan: the person picks one here. */
+  choosePlan: boolean; expiresIn: number;
+}
+export interface ApiPayCheckoutBody { planId?: string; couponCode?: string; autoRenew?: boolean; useCoins?: boolean }
 export interface ApiVerifyBody { paymentId: string; razorpayPaymentId: string; razorpaySignature: string; razorpayOrderId?: string; razorpaySubscriptionId?: string }
 export interface ApiPayment {
   id: string; kind: "subscription" | "rental" | "purchase"; purpose: "new" | "renewal" | "trial" | "upgrade" | "downgrade"; item: string;
@@ -350,13 +369,16 @@ export function createRealApi(c: RealClient, store?: KeyStore) {
 
     // plans and what the viewer owns
     plans: () => open<ApiPlan[]>("GET", "/plans"),
+    payInfo: (code: string) => open<ApiPayInfo>("GET", `/pay/${encodeURIComponent(code)}`),
+    payCheckout: (code: string, b: ApiPayCheckoutBody) => open<ApiCheckout>("POST", `/pay/${encodeURIComponent(code)}/checkout`, b),
+    payVerify: (code: string, b: ApiVerifyBody) => open<ApiPayment>("POST", `/pay/${encodeURIComponent(code)}/verify`, b),
     entitlements: () => authed<ApiEntitlements>("GET", "/me/entitlements"),
     validateCoupon: (code: string, planId: string) => authed<ApiCouponQuote>("POST", "/coupons/validate", { code, planId }),
 
     // checkout: create the order, open Razorpay with it, then verify what Razorpay returns
-    checkoutSubscription: (b: { planId: string; couponCode?: string; autoRenew?: boolean }) => authed<ApiCheckout>("POST", "/checkout/subscription", b),
-    checkoutRent: (titleId: string) => authed<ApiCheckout>("POST", "/checkout/rent", { titleId }),
-    checkoutBuy: (titleId: string) => authed<ApiCheckout>("POST", "/checkout/buy", { titleId }),
+    checkoutSubscription: (b: { planId: string; couponCode?: string; autoRenew?: boolean; useCoins?: boolean }) => authed<ApiCheckout>("POST", "/checkout/subscription", b),
+    checkoutRent: (titleId: string, useCoins?: boolean) => authed<ApiCheckout>("POST", "/checkout/rent", { titleId, ...(useCoins ? { useCoins: true } : {}) }),
+    checkoutBuy: (titleId: string, useCoins?: boolean) => authed<ApiCheckout>("POST", "/checkout/buy", { titleId, ...(useCoins ? { useCoins: true } : {}) }),
     verifyPayment: (b: ApiVerifyBody) => authed<ApiPayment>("POST", "/checkout/verify", b),
     planChangePreview: (planId: string, autoRenew: boolean) => authed<ApiPlanChange>("GET", `/subscriptions/change/preview${qs({ planId, autoRenew: String(autoRenew) })}`),
     changePlan: (b: { planId: string; autoRenew?: boolean }) => authed<ApiCheckout>("POST", "/subscriptions/change", b),
