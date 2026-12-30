@@ -69,6 +69,8 @@ export const toCard = (c: ApiCard, comingSoon = false): TitleCard => ({
   avgRating: typeof c.rating?.average === "number" ? c.rating.average : null, ratingTotal: c.rating?.count ?? 0,
   poster: c.posterUrl ?? "", backdrop: c.bannerUrl ?? c.thumbnailUrl ?? "", kids: false, access: toAccess(c.accessTypes),
   comingSoon, releaseDate: comingSoon ? c.publishAt ?? undefined : undefined, rating: 0, tagline: c.shortSynopsis ?? "", runtimeMin: cardRuntime(c),
+  seasons: c.type === "series" && typeof c.seasonCount === "number" && c.seasonCount > 0 ? c.seasonCount : undefined,
+  episodes: c.type === "series" && typeof c.episodeCount === "number" && c.episodeCount > 0 ? c.episodeCount : undefined,
 });
 
 const ROW_NAMES: Record<string, string> = { top10: "Top 10", new_releases: "New releases", coming_soon: "Coming soon", watchlist: "My List" };

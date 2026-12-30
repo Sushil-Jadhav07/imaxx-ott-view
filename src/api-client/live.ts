@@ -1,9 +1,8 @@
 /**
  * Live events, the people pages, downloads and ad settings on the real API: view models and plain-words messages.
- * The live event page and the people page are read defensively: the API description and its response schema disagree
- * (both are declared as a paged list although they describe one event / one person), so a single object and a list
- * holding that one entry are both accepted. Only public fields are ever picked, so anything staff-only that a response
- * might carry (encoder keys, ingest and preview links, stats) is dropped here and never reaches a screen.
+ * GET /live/{idOrSlug} is one LiveEventView object and GET /people/{id} is one PersonProfile object. Only public fields are
+ * picked, so anything staff-only that a response might carry (encoder keys, ingest and preview links, stats) is dropped here
+ * and never reaches a screen.
  */
 import type { PlaybackSource } from "@/contracts";
 import { ApiClientError } from "./core";
@@ -13,7 +12,7 @@ const rec = (v: unknown): Record<string, unknown> | null => (v && typeof v === "
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
-const STATUS = ["scheduled", "live", "ended", "cancelled"] as const;
+const STATUS = ["scheduled", "live", "ended"] as const;
 
 /** One card, from either the lists or the event page. Returns null for something that is not an event. */
 export function pickLiveCard(raw: unknown): ApiLiveCard | null {
@@ -27,7 +26,7 @@ export function pickLiveCard(raw: unknown): ApiLiveCard | null {
     ageRating: str(r.ageRating) ?? "", access: r.access === "subscription" ? "subscription" : "free", status, scheduledAt,
     startedAt: str(r.startedAt), endedAt: str(r.endedAt),
     onAir: typeof r.onAir === "boolean" ? r.onAir : status === "live",
-    hasReplay: typeof r.hasReplay === "boolean" ? r.hasReplay : typeof r.replayEnabled === "boolean" ? r.replayEnabled : undefined,
+    hasReplay: typeof r.hasReplay === "boolean" ? r.hasReplay : undefined,
     replaySeconds: typeof r.replaySeconds === "number" ? r.replaySeconds : null,
   };
 }
@@ -36,23 +35,17 @@ export function pickLiveCard(raw: unknown): ApiLiveCard | null {
 export function pickLiveHome(raw: unknown): ApiLiveHome {
   const r = rec(raw);
   if (!r) throw new ApiClientError(200, "api_mismatch", "GET /live did not return the live, upcoming and replays lists.");
-  const list = (k: string) => arr(r[k]).map(pickLiveCard).filter((c): c is ApiLiveCard => !!c && c.status !== "cancelled");
+  const list = (k: string) => arr(r[k]).map(pickLiveCard).filter((c): c is ApiLiveCard => !!c);
   return { live: list("live"), upcoming: list("upcoming"), replays: list("replays") };
 }
 
 const REASONS: LiveViewerReason[] = ["not_started", "ended", "sign_in", "subscription_required"];
 
-/** GET /live/{idOrSlug}: one event, or a list holding it. Never guesses between several unrelated events. */
-export function pickLiveEvent(raw: unknown, idOrSlug: string): ApiLiveEvent {
-  const r = rec(raw);
-  let one: unknown = r;
-  if (r && Array.isArray(r.items)) {
-    const items = r.items;
-    one = items.find((x) => { const o = rec(x); return o && (o.id === idOrSlug || o.slug === idOrSlug); }) ?? (items.length === 1 ? items[0] : null);
-  }
-  const card = pickLiveCard(one);
+/** GET /live/{idOrSlug}: one LiveEventView. Anything that is not an event with its `viewer` block is refused, never guessed at. */
+export function pickLiveEvent(raw: unknown): ApiLiveEvent {
+  const card = pickLiveCard(raw);
   if (!card) throw new ApiClientError(200, "api_mismatch", "The live event page came back in a shape this site does not understand.");
-  const v = rec(rec(one)?.viewer);
+  const v = rec(rec(raw)?.viewer);
   return { ...card, viewer: v ? { reason: str(v.reason), canWatch: typeof v.canWatch === "boolean" ? v.canWatch : undefined, reminded: typeof v.reminded === "boolean" ? v.reminded : undefined } : null };
 }
 
@@ -63,7 +56,6 @@ export function liveReason(e: ApiLiveEvent, signedIn: boolean): LiveViewerReason
   if (e.viewer?.canWatch === true && signedIn) return null;
   if (given && !(given === "sign_in" && signedIn)) return given;
   if (e.status === "scheduled") return "not_started";
-  if (e.status === "cancelled") return "ended";
   if (e.status === "ended" && e.hasReplay === false) return "ended";
   if (!signedIn) return "sign_in";
   return e.viewer?.canWatch === false ? "subscription_required" : null; // the server said no without a reason we know
@@ -81,16 +73,14 @@ export function toLiveSource(p: ApiLivePlay, poster: string): PlaybackSource {
   };
 }
 
-/** A person's page, from an object or a list holding it. The live API answers with one object plus a `titles` list; credits are shown only when the response carries them. */
-export interface PersonPage { person: ApiPerson; credits: { id: string; title: string; slug: string; posterUrl: string | null; type: string; role: string | null; characterName: string | null }[] | null }
-export function pickPerson(raw: unknown, id: string): PersonPage {
-  const r = rec(raw); let one: Record<string, unknown> | null = r;
-  if (r && Array.isArray(r.items)) one = rec(r.items.find((x) => rec(x)?.id === id) ?? (r.items.length === 1 ? r.items[0] : null));
+/** GET /people/{id}: one PersonProfile. `titles` are title cards that also carry the person's role and character. */
+export interface PersonPage { person: ApiPerson; credits: { id: string; title: string; slug: string; posterUrl: string | null; type: string; role: string | null; characterName: string | null }[] }
+export function pickPerson(raw: unknown): PersonPage {
+  const one = rec(raw);
   const pid = str(one?.id), name = str(one?.name);
   if (!one || !pid || !name) throw new ApiClientError(200, "api_mismatch", "The person page came back in a shape this site does not understand.");
-  const creditsRaw = [one.titles, one.credits, one.filmography, r?.titles, r?.credits].find((x) => Array.isArray(x)) as unknown[] | undefined;
-  const credits = creditsRaw ? creditsRaw.map((c) => { const t = rec(rec(c)?.title) ?? rec(c); const tid = str(t?.id), tt = str(t?.title); const c0 = rec(c); return tid && tt ? { id: tid, title: tt, slug: str(t?.slug) ?? tid, posterUrl: str(t?.posterUrl), type: str(t?.type) ?? "movie", role: str(c0?.role), characterName: str(c0?.characterName) } : null; }).filter((c): c is NonNullable<typeof c> => !!c) : null;
-  return { person: { id: pid, name, photoUrl: str(one.photoUrl), bio: str(one.bio), creditCount: typeof one.creditCount === "number" ? one.creditCount : undefined }, credits };
+  const credits = arr(one.titles).map((c) => { const t = rec(c); const tid = str(t?.id), tt = str(t?.title); return tid && tt ? { id: tid, title: tt, slug: str(t?.slug) ?? tid, posterUrl: str(t?.posterUrl), type: str(t?.type) ?? "movie", role: str(t?.role), characterName: str(t?.characterName) } : null; }).filter((c): c is NonNullable<typeof c> => !!c);
+  return { person: { id: pid, name, photoUrl: str(one.photoUrl), bio: str(one.bio) }, credits };
 }
 
 /** Download licences for the list. Files stay with the native apps, so only licence facts are shown. */

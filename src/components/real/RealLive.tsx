@@ -23,7 +23,7 @@ const secs = (n: number) => { const h = Math.floor(n / 3600), m = Math.floor((n 
 /** The demo's card model, filled from a live card. Fields the API does not have stay empty. */
 function toRow(c: ApiLiveCard): LiveRow {
   return {
-    id: c.id, title: c.title, description: c.description ?? "", creatorId: c.creator?.id ?? "", creatorName: c.creator?.name ?? "IMAXX TV", status: c.status === "cancelled" ? "offline" : c.status,
+    id: c.id, title: c.title, description: c.description ?? "", creatorId: c.creator?.id ?? "", creatorName: c.creator?.name ?? "IMAXX TV", status: c.status,
     scheduledAt: c.scheduledAt, startedAt: c.startedAt ?? undefined, endedAt: c.endedAt ?? undefined, poster: c.bannerUrl ?? c.posterUrl ?? "", mediaId: "", peakViewers: 0, ageRating: 0,
   };
 }
@@ -47,7 +47,7 @@ export function RealLiveWatch({ id }: { id: string }) {
   const profileId = me?.activeProfileId;
   const { toast } = useToast(); const qc = useQueryClient();
   const q = useQuery({
-    queryKey: ["live", "event", id, profileId ?? null], queryFn: async () => pickLiveEvent(await realApi.liveEvent(id, profileId), id),
+    queryKey: ["live", "event", id, profileId ?? null], queryFn: async () => pickLiveEvent(await realApi.liveEvent(id, profileId)),
     refetchInterval: (s) => (s.state.data && s.state.data.status !== "ended" ? 10000 : false), retry: (n, e) => !(e instanceof ApiClientError && (e.status === 404 || e.code === "api_mismatch")) && n < 1, enabled: !loading,
   });
   const all = useQuery({ queryKey: ["live", "home", profileId ?? null], queryFn: async () => pickLiveHome(await realApi.live(profileId)), enabled: !loading });
@@ -77,8 +77,8 @@ export function RealLiveWatch({ id }: { id: string }) {
   const row = toRow(event);
   const next = `/live/${encodeURIComponent(id)}`;
   const replay = event.status === "ended" && reason === null;
-  const when = event.status === "live" ? "On air now" : event.status === "scheduled" ? `Scheduled for ${dShort(event.scheduledAt)}, ${tShort(event.scheduledAt)}` : event.status === "cancelled" ? "This event was cancelled" : `Ended ${dShort(event.endedAt ?? event.scheduledAt)}`;
-  const headline = reason === "not_started" ? `Starts ${dShort(event.scheduledAt)} at ${tShort(event.scheduledAt)}` : reason === "ended" ? (event.status === "cancelled" ? "This event was cancelled" : "This stream has ended") : reason === "sign_in" ? "Sign in to watch" : reason === "subscription_required" ? "A subscription is needed to watch" : replay ? "Watch the replay" : "On air now";
+  const when = event.status === "live" ? "On air now" : event.status === "scheduled" ? `Scheduled for ${dShort(event.scheduledAt)}, ${tShort(event.scheduledAt)}` : `Ended ${dShort(event.endedAt ?? event.scheduledAt)}`;
+  const headline = reason === "not_started" ? `Starts ${dShort(event.scheduledAt)} at ${tShort(event.scheduledAt)}` : reason === "ended" ? "This stream has ended" : reason === "sign_in" ? "Sign in to watch" : reason === "subscription_required" ? "A subscription is needed to watch" : replay ? "Watch the replay" : "On air now";
   const sub = reason === "not_started" ? "The player opens here when the stream starts." : reason === "ended" ? "No replay is available for this event." : reason === "sign_in" ? "Live events are for signed-in viewers." : reason === "subscription_required" ? "See plans to start watching." : event.replaySeconds ? `Replay · ${secs(event.replaySeconds)}` : "";
   return (
     <div className={`${WRAP} py-5 sm:py-8`} data-testid="live-event">
@@ -135,7 +135,7 @@ function PlayInner({ id }: { id: string }) {
     return () => clearInterval(t);
   }, [err]);
   const back = `/live/${encodeURIComponent(id)}`;
-  const poster = useQuery({ queryKey: ["live", "event", id, profileId ?? null], queryFn: async () => pickLiveEvent(await realApi.liveEvent(id, profileId), id), retry: false, enabled: !!profileId }).data;
+  const poster = useQuery({ queryKey: ["live", "event", id, profileId ?? null], queryFn: async () => pickLiveEvent(await realApi.liveEvent(id, profileId)), retry: false, enabled: !!profileId }).data;
 
   if (q.data) return <Player key={q.data.hlsUrl} source={toLiveSource(q.data, poster?.bannerUrl ?? poster?.posterUrl ?? "")} backHref={back} />;
   if (!err) return <div className="grid h-dvh place-items-center bg-black" aria-busy="true" aria-label="Opening the live stream"><div className="grid gap-3 text-center"><Skeleton className="mx-auto h-8 w-56 bg-white/10" /><p className="text-sm text-muted">Opening the stream…</p></div></div>;

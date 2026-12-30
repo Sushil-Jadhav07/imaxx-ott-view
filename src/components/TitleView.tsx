@@ -51,7 +51,7 @@ function Detail({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kids
   const tabs = isSeries ? ([["episodes", "Episodes"], ["details", "Details"], ...(d.similar.length ? [["similar", "More Like This"]] : [])] as const) : ([["overview", "Overview"], ["details", "Details"]] as const);
   const cur = (tabs as readonly (readonly [string, string])[]).some(([k]) => k === tab) ? tab : tabs[0][0];
   const activeSeason = seasons.includes(season) ? season : seasons[0];
-  const real = metaParts(t, seasons.length || undefined);
+  const real = metaParts(t, d.card.seasons ?? (seasons.length || undefined));
   const meta = REAL_AUTH ? [...real, t.year ? String(t.year) : "", ageText(t.ageRating)].filter(Boolean) : [t.genres.slice(0, 3).join(", "), t.year ? String(t.year) : "", ageText(t.ageRating), t.type === "movie" ? (t.runtimeMin ? mins(t.runtimeMin) : "") : seasons.length ? `${seasons.length} Season${seasons.length > 1 ? "s" : ""}` : "", t.language].filter(Boolean);
   const progressEp = d.progress && !d.progress.completed ? d.progress.episodeId : undefined;
   return (

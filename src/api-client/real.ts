@@ -40,6 +40,9 @@ export interface ApiCard {
   durationSeconds?: number | null;
   /** Movies only; null for series. */
   runtimeMinutes?: number | null;
+  /** Series: seasons with a published episode, and published episodes. Null for movies. */
+  seasonCount?: number | null;
+  episodeCount?: number | null;
 }
 export interface ApiHomeRow { id: string; type: string; title: string | null; subtitle: string | null; cardStyle: string; personal: boolean; items: ApiCard[] }
 export interface ApiHome { page: HomePageName; platform: string | null; rows: ApiHomeRow[] }
@@ -193,7 +196,7 @@ export interface ApiCoins {
 export interface ApiLiveCard {
   id: string; slug: string; title: string; description: string | null; posterUrl: string | null; bannerUrl: string | null;
   creator: { id: string; name: string; logoUrl?: string | null } | null; ageRating: string; access: "free" | "subscription";
-  status: "scheduled" | "live" | "ended" | "cancelled"; scheduledAt: string; startedAt: string | null; endedAt: string | null;
+  status: "scheduled" | "live" | "ended"; scheduledAt: string; startedAt: string | null; endedAt: string | null;
   onAir?: boolean; hasReplay?: boolean; replaySeconds?: number | null;
 }
 export interface ApiLiveHome { live: ApiLiveCard[]; upcoming: ApiLiveCard[]; replays: ApiLiveCard[] }
@@ -207,7 +210,7 @@ export interface ApiDownload {
   quality: string; expiresAt: string; isExpired: boolean; deviceId: string; createdAt: string;
 }
 export interface ApiDownloadLicence extends ApiDownload { downloadUrl: string; downloadUrlExpiresAt: string; fileName: string; audioTracks: unknown[] }
-export interface ApiPerson { id: string; name: string; photoUrl: string | null; bio: string | null; creditCount?: number; createdAt?: string; updatedAt?: string }
+export interface ApiPerson { id: string; name: string; photoUrl: string | null; bio: string | null }
 export interface ApiAdsConfig { platform: string; enabled: boolean; reason: "plan_without_ads" | "disabled" | "unknown_platform" | null; config: Record<string, unknown> | null }
 export interface DeviceCode { deviceCode: string; userCode: string; verificationUrl: string; verificationUrlComplete: string; expiresIn: number; interval: number }
 

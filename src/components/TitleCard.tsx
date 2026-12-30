@@ -95,8 +95,9 @@ export function PosterCard({ card, rank, className = "", alwaysSave }: { card: C
         <div className="mt-2 px-0.5">
           <p className="truncate text-sm font-medium">{card.name}</p>
           <p className="flex items-center gap-1.5 text-xs text-dim">
-            {card.episodeLabel ? <span className="min-w-0 truncate text-amber" data-testid="episode-label">{card.episodeLabel}</span> : card.type === "series" && card.seasons ? <span>{card.seasons} Season{card.seasons > 1 ? "s" : ""}</span> : <span>{card.year || null}</span>}
-            {card.type === "movie" && <><span aria-hidden>·</span><span>{ageText(card.ageRating)}</span>{REAL_AUTH && typeof card.avgRating === "number" && <><span aria-hidden>·</span><RealRating card={card} className="size-3" /></>}{!REAL_AUTH && <><span aria-hidden>·</span><span className="inline-flex items-center gap-0.5"><Star className="size-3 fill-amber text-amber" aria-hidden />{card.rating.toFixed(1)}</span></>}</>}
+            {card.episodeLabel ? <span className="min-w-0 truncate text-amber" data-testid="episode-label">{card.episodeLabel}</span> : !REAL_AUTH && card.type === "series" && card.seasons ? <span>{card.seasons} Season{card.seasons > 1 ? "s" : ""}</span> : <span>{card.year || null}</span>}
+            {card.type === "movie" && <><span aria-hidden>·</span><span>{ageText(card.ageRating)}</span>{!REAL_AUTH && <><span aria-hidden>·</span><span className="inline-flex items-center gap-0.5"><Star className="size-3 fill-amber text-amber" aria-hidden />{card.rating.toFixed(1)}</span></>}</>}
+            {REAL_AUTH && typeof card.avgRating === "number" && <><span aria-hidden>·</span><RealRating card={card} className="size-3" /></>}
           </p>
           {REAL_AUTH && !card.episodeLabel && metaParts(card).length > 0 && <p className="truncate text-xs text-dim" data-testid="card-meta">{metaParts(card).join(" · ")}</p>}
         </div>

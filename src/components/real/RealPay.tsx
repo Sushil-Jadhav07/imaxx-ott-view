@@ -12,8 +12,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, buttonClass, ErrorState, Field, Input, Notice, Skeleton } from "@/ui";
 import { ApiClientError } from "@/api-client";
-import { periodInfo, rupees, toPlanList, type PlanView } from "@/api-client/billing";
-import { normalizePayCode, payPageError, PAY_USED } from "@/api-client/pay";
+import { PERIODS, rupees, toPlanList, type PlanView } from "@/api-client/billing";
+import { normalizePayCode, payPageError, PAY_EXPIRED, PAY_USED } from "@/api-client/pay";
 import { realApi, type ApiCheckout, type ApiPayInfo } from "@/api-client/real";
 import { SafeImg } from "@/components/home/parts";
 import { openRazorpay, type RazorpayPaid } from "@/lib/razorpay";
@@ -60,15 +60,25 @@ function CodeForm({ initial = "", error = "" }: { initial?: string; error?: stri
   );
 }
 
+/** Whole seconds left of the code's life: `expiresIn` is counted from the moment the page was answered. */
+function useSecondsLeft(expiresIn: number | undefined, answeredAt: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  if (typeof expiresIn !== "number") return undefined;
+  return Math.max(0, Math.ceil((answeredAt + expiresIn * 1000 - now) / 1000));
+}
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
 function PayCode({ code, again }: { code: string; again: () => void }) {
   const info = useQuery({ queryKey: ["pay", code], queryFn: () => realApi.payInfo(code), retry: false, refetchOnWindowFocus: false });
   const plans = useQuery({ queryKey: ["plans"], queryFn: async () => toPlanList(await realApi.plans()), enabled: !!info.data?.choosePlan, retry: false });
 
   const [phase, setPhase] = useState<Phase>("review");
-  const [planId, setPlanId] = useState(""); const [autoRenew, setAutoRenew] = useState(true); const [coupon, setCoupon] = useState<string | null>(null);
+  const [planId, setPlanId] = useState(""); const [autoRenew, setAutoRenew] = useState(true); 
   const [order, setOrder] = useState<ApiCheckout | null>(null); const [err, setErr] = useState(""); const [failReason, setFailReason] = useState("");
   const paid = useRef<RazorpayPaid | null>(null); const verifying = useRef(false); const checks = useRef(0);
   const [finalErr, setFinalErr] = useState<{ message: string; code?: string } | null>(null);
+  const left = useSecondsLeft(info.data?.expiresIn, info.dataUpdatedAt);
 
   const verify = useCallback(async (p: RazorpayPaid, o: ApiCheckout) => {
     if (verifying.current) return;
@@ -107,7 +117,6 @@ function PayCode({ code, again }: { code: string; again: () => void }) {
   const create = useMutation({
     mutationFn: () => realApi.payCheckout(code, {
       ...(info.data?.choosePlan && planId ? { planId } : {}),
-      ...(coupon ? { couponCode: coupon } : {}),
       ...(isPlanKind(info.data) ? { autoRenew } : {}),
     }),
     onMutate: () => { setErr(""); setPhase("creating"); },
@@ -125,9 +134,11 @@ function PayCode({ code, again }: { code: string; again: () => void }) {
   const d = info.data;
   if (d.status === "paid") return <Final message={PAY_USED} code="PAY_CODE_USED" again={again} done />;
   if (phase === "done") return <Done />;
+  // Out of time before a payment was started: the TV has to make a new code. A payment already under way is left alone to finish.
+  if (left === 0 && (phase === "review" || phase === "failed")) return <Final message={PAY_EXPIRED} code="PAY_CODE_INVALID" again={again} />;
 
   const who = d.account.email ?? d.account.phone ?? "your account";
-  const effCoupon = coupon ?? d.couponCode;
+  const effCoupon = d.couponCode; // set by the TV; the server applies it, so it is not sent again
   const chosen = plans.data?.find((p) => p.id === planId);
   const needPlan = d.choosePlan && !planId;
   const busy = phase === "creating" || phase === "awaiting" || phase === "verifying";
@@ -135,7 +146,10 @@ function PayCode({ code, again }: { code: string; again: () => void }) {
   return (
     <div className="grid gap-5" data-testid="pay-review" data-kind={d.kind}>
       <div><h1 className="font-display text-4xl">Pay for your TV</h1>
+        {left !== undefined && <p className={`mt-1 text-sm ${left <= 60 ? "text-warn" : "text-dim"}`} data-testid="pay-countdown" role="timer" aria-live="off">Code valid for <strong className="tabular-nums">{clock(left)}</strong></p>}
         <p className="mt-1 text-muted">For <strong className="text-text" data-testid="pay-account">{who}</strong>{d.account.name ? ` (${d.account.name})` : ""}. Not you? Close this page.</p></div>
+
+      {d.status === "paying" && phase === "review" && <Notice tone="info" title="A payment was already started for this code">If that was you, wait a moment. If not, you can still continue here; you are told if the code was already paid.</Notice>}
 
       <Item d={d} chosen={chosen} />
 
@@ -195,7 +209,7 @@ function Item({ d, chosen }: { d: ApiPayInfo; chosen?: PlanView }) {
       <p className="text-sm text-muted">{d.kind === "change" ? "Change plan" : "Subscription"}</p>
       {plan ? <>
         <p className="font-semibold">{plan.name}</p>
-        <p className="mt-1 text-lg font-semibold" data-testid="pay-price">{rupees(plan.price)} <span className="text-sm font-normal text-muted">per {periodInfo(plan.period as never).per}</span></p>
+        <p className="mt-1 text-lg font-semibold" data-testid="pay-price">{rupees(plan.price)} <span className="text-sm font-normal text-muted">per {PERIODS.find((x) => x.key === plan.period)?.per ?? plan.period}</span></p>
       </> : <p className="font-semibold">{chosen ? chosen.name : "Pick the plan you want below"}</p>}
       {d.kind === "change" && d.currentPlan && <p className="mt-1 text-sm text-muted">You are on {d.currentPlan.name} now.</p>}
     </section>
