@@ -255,6 +255,10 @@ export function createRealApi(c: RealClient, store?: KeyStore) {
       try { if (c.getTokens()) await c.request("POST", "/auth/logout", { quiet: true }); } catch { /* the local tokens go either way */ } finally { c.clearTokens(); }
     },
 
+    // web push (Firebase token of this browser)
+    registerPushToken: (token: string, profileId?: string) => authed<{ registered: boolean; pushConfigured: boolean }>("PUT", "/me/push-token", { token }, profileId ? { "x-profile-id": profileId } : undefined),
+    removePushToken: (profileId?: string) => authed<{ removed: boolean }>("DELETE", "/me/push-token", undefined, profileId ? { "x-profile-id": profileId } : undefined),
+
     // account
     me: () => authed<ApiUser>("GET", "/me"),
     patchMe: (b: { name?: string; phone?: string; avatarUrl?: string; language?: string; notificationPrefs?: Partial<NotificationPrefs> }) => authed<ApiUser>("PATCH", "/me", b),

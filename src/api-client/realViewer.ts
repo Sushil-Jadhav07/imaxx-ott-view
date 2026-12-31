@@ -7,6 +7,7 @@ import { toCard, toComingSoonDetail, toDevice, toEpisodes, toHome, toMe, toPlayb
 import { ApiClientError } from "./core";
 import { PROBLEM_REASONS, REVIEW_REPORT_REASONS, engageError, toContinueCard, toHistoryRow, toMyReview, toReview, toTitleProgress, toWatchlistCard } from "./engage";
 import { getDevice } from "./device";
+import { pushSignOut } from "@/lib/push";
 import { realApi, realClient } from "./real";
 import { SESSION_END } from "./realCore";
 import type { MeResponse, ViewerApi } from "./viewer";
@@ -131,7 +132,7 @@ export function withRealAccount(demo: ViewerApi): ViewerApi {
 
     // ── account ─────────────────────────────────────
     getMe,
-    logout: async () => { await realApi.logout(); last = undefined; return { ok: true as const }; },
+    logout: async () => { await Promise.race([pushSignOut(), new Promise((r) => setTimeout(r, 3000))]).catch(() => {}); await realApi.logout(); last = undefined; return { ok: true as const }; },
     updateMe: async (b) => {
       const user = await realApi.patchMe({ name: b.name, language: b.language });
       return { user: toMe(user, last ?? { accountHasPin: false, maxProfiles: 5, profiles: [] }, null, "").user };

@@ -9,6 +9,7 @@ import { errCode, errMsg, fmtDate, fmtDateTime, useMe } from "@/lib/client";
 import { OverviewCard } from "../account/pages1";
 import { Card, PageHead } from "../account/AccountShell";
 import { CodeStep } from "./parts";
+import { PushDeviceSwitch } from "./PushDeviceSwitch";
 import { useLanguages } from "./useLanguages";
 import { useEntitlements } from "./useEntitlements";
 import { periodInfo } from "@/api-client/billing";
@@ -125,6 +126,7 @@ function Notifications({ prefs }: { prefs: NotificationPrefs }) {
       <div className="grid gap-4">
         {TOGGLES.map(([k, label, description]) => <Switch key={k} checked={value(k)} disabled={save.isPending} onChange={(v) => save.mutate({ [k]: v })} label={label} description={description} />)}
         {save.error && <Notice tone="bad">{errMsg(save.error)}</Notice>}
+        <PushDeviceSwitch />
       </div>
     </Card>
   );
