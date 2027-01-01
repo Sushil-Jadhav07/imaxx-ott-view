@@ -12,7 +12,7 @@ export function HomeDiscover({ data, feature, featureLabel, genres }: { data: Ho
   const f = feature;
   return (
     <section aria-labelledby="discover-h" className={`${WRAP} ${HOME_SECTION}`}>
-      <h2 id="discover-h" className="mb-4 font-display text-[1.9rem] leading-none tracking-[0.03em] sm:text-4xl">Discover</h2>
+      <h2 id="discover-h" className="mb-3 text-[20px] font-semibold leading-tight tracking-[-0.5px]">Discover</h2>
       <div className="grid gap-4 lg:grid-cols-[62fr_38fr] lg:gap-5">
         {f && (
           <article className="group relative isolate flex min-h-[280px] items-end overflow-hidden rounded-xl border border-line bg-surface sm:min-h-[340px] lg:min-h-[400px]">
@@ -33,7 +33,7 @@ export function HomeDiscover({ data, feature, featureLabel, genres }: { data: Ho
               <img src={SHORTCUT_ART[s.kind]} alt="" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover object-right transition duration-700 group-hover:scale-[1.04]" />
               <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-bg via-bg/60 via-50% to-transparent" />
               <span className="grid gap-1">
-                <span className="font-display text-3xl leading-none tracking-[0.03em] sm:text-4xl">{s.label}</span>
+                <span className="text-2xl font-semibold leading-tight tracking-[-0.5px] sm:text-3xl">{s.label}</span>
                 <span className="text-sm text-text/70">{s.sub}</span>
                 <span className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-amber">Browse<ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden /></span>
               </span>

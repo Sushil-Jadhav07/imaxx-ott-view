@@ -5,7 +5,7 @@ import Link from "next/link";
 import { fmtDate } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
 import { RemindButton } from "../TitleCard";
-import { ghostBtn, goldBtn, HOME_SECTION, HRail, PosterTile, RankTile, SafeImg, SectionHead, WRAP } from "./parts";
+import { ghostBtn, goldBtn, HOME_SECTION, HRail, PosterTile, RankTile, SafeImg, SectionHead, WideTile, WRAP } from "./parts";
 
 type Promo = HomePayload["promos"][number];
 
@@ -15,11 +15,11 @@ export function InviteBanner({ promo, signedIn }: { promo?: Promo; signedIn: boo
   const target = signedIn ? href : `/login?next=${encodeURIComponent(href)}`;
   return (
     <section aria-labelledby="invite-h" className={`${WRAP} ${HOME_SECTION}`}>
-      <div className="relative isolate flex min-h-[220px] items-center overflow-hidden rounded-xl border border-line bg-surface p-6 sm:min-h-[240px] sm:p-10">
+      <div className="relative isolate flex min-h-[220px] items-center overflow-hidden rounded-xl border border-white/10 bg-surface p-6 sm:min-h-[240px] sm:p-10">
         <img src="/imaxx/promos/referral-banner.webp" alt="" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover object-right" />
         <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-bg via-bg/80 via-40% to-transparent max-sm:from-bg/90 max-sm:via-bg/80 max-sm:to-bg/45" />
         <div className="max-w-md">
-          <h2 id="invite-h" className="font-display text-4xl leading-none tracking-[0.03em] sm:text-5xl">Invite a Friend</h2>
+          <h2 id="invite-h" className="text-[28px] font-semibold leading-tight tracking-[-0.5px] sm:text-[34px]">Invite a Friend</h2>
           <p className="mt-2 text-[15px] text-text/80">{promo ? `${promo.headline}. ${promo.subtitle}` : "Share your link. You both get coins when they verify their account."}</p>
           <Link href={target} className={`${goldBtn} mt-5 h-11 px-6 text-sm`}><Ticket className="size-4" aria-hidden />{promo?.ctaLabel ?? "Get My Link"}</Link>
         </div>
@@ -61,8 +61,8 @@ export function RowRail({ row }: { row: HomePayload["rows"][number] }) {
   if (row.kind === "upcoming") return <ComingSoonRow id={row.id} title={row.title} items={row.items} link={row.link} />;
   const top = row.kind === "top10";
   return (
-    <HRail id={row.id} title={row.title} link={row.link} variant={top ? "top" : ""} count={row.items.length}>
-      {row.items.map((c, i) => (top ? <RankTile key={c.id} card={c} rank={c.top10Rank ?? i + 1} /> : <PosterTile key={c.id} card={c} />))}
+    <HRail id={row.id} title={row.title} link={row.link} variant={top ? "top" : row.kind === "continue" ? "wide" : ""} count={row.items.length}>
+      {row.items.map((c, i) => (top ? <RankTile key={c.id} card={c} rank={c.top10Rank ?? i + 1} /> : row.kind === "continue" ? <WideTile key={c.id} card={c} /> : <PosterTile key={c.id} card={c} />))}
     </HRail>
   );
 }
@@ -82,7 +82,7 @@ export function GenreTiles({ available }: { available: string[] }) {
             <Link href={`/browse?genre=${encodeURIComponent(g)}`} className="group relative isolate flex aspect-[16/10] items-end overflow-hidden rounded-xl border border-line bg-surface transition hover:border-amber/70">
               <img src={`/imaxx/genres/${GENRE_ART[g]}.webp`} alt="" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover object-[70%_center] transition duration-700 group-hover:scale-[1.05]" />
               <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-bg/90 via-bg/10 to-transparent" />
-              <span className="p-3 font-display text-2xl leading-none tracking-[0.04em] sm:p-4 sm:text-3xl">{g}</span>
+              <span className="p-3 text-xl font-semibold tracking-[-0.5px] sm:p-4 sm:text-2xl">{g}</span>
             </Link>
           </li>
         ))}
@@ -93,7 +93,7 @@ export function GenreTiles({ available }: { available: string[] }) {
 
 export function SignupStrip() {
   return (
-    <div className="border-y border-line-soft bg-surface">
+    <div className="border-y border-white/10 bg-surface">
       <div className={`${WRAP} flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3`}>
         <p className="text-sm text-text/85"><span className="font-semibold text-text">New to IMAXX TV?</span> <span className="text-muted">{REAL_AUTH ? "Create an account to set up profiles for your family." : "Create an account to build My List and get release reminders."}</span></p>
         <div className="flex gap-2">

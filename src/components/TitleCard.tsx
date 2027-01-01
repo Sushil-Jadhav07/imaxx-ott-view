@@ -76,12 +76,12 @@ export function RemindButton({ card, variant = "default", next = "/coming-soon" 
   );
 }
 
-export function PosterCard({ card, rank, className = "", alwaysSave }: { card: Card; rank?: number; className?: string; alwaysSave?: boolean }) {
+export function PosterCard({ card, rank, className = "", alwaysSave, replace }: { card: Card; rank?: number; className?: string; alwaysSave?: boolean; /** Inside the title popup: open the next title in place of this one, so one Close still closes the popup. */ replace?: boolean }) {
   return (
     <div className={`group relative shrink-0 ${rank ? "w-[200px] sm:w-[230px]" : "w-[138px] sm:w-[168px] lg:w-[184px]"} snap-start ${className}`}>
-      <Link href={`/title/${card.id}`} className="relative flex items-end" aria-label={`${card.name}${card.comingSoon ? ", coming soon" : ""}`}>
+      <Link href={`/title/${card.id}`} replace={replace} className="relative flex items-end" aria-label={`${card.name}${card.comingSoon ? ", coming soon" : ""}`}>
         {rank && <span aria-hidden className="font-display -mr-5 mb-[-6px] w-[92px] shrink-0 select-none text-right text-[150px] leading-[0.78] text-transparent [-webkit-text-stroke:2px_var(--color-amber)]">{rank}</span>}
-        <span className={`relative block aspect-[2/3] overflow-hidden rounded-lg border border-white/8 bg-surface-2 transition duration-200 group-hover:-translate-y-1 group-hover:border-amber/60 group-hover:shadow-pop ${rank ? "w-[120px] sm:w-[140px]" : "w-full"}`}>
+        <span className={`relative block aspect-[2/3] overflow-hidden rounded-md bg-surface-2 transition-transform duration-150 ease-main [@media(hover:hover)]:group-hover:-translate-y-2 ${rank ? "w-[120px] sm:w-[140px]" : "w-full"}`}>
           <SafeImg src={card.poster} className="size-full" />
           <span className="absolute left-1.5 top-1.5 flex gap-1">
             {card.access === "rent_buy" && <span className="rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-amber">RENT</span>}

@@ -9,14 +9,17 @@ import { REAL_AUTH } from "@/lib/flags";
 import { HomeDiscover } from "./home/HomeDiscover";
 import { HomeHero } from "./home/HomeHero";
 import { ComingSoonRow, GenreTiles, InviteBanner, RowRail, SignupStrip } from "./home/HomeSections";
-import { HRail, PosterTile, RankTile } from "./home/parts";
+import { HRail, PosterTile, RankTile, SkeletonRail, WideTile, WRAP } from "./home/parts";
+import { QuickLinks } from "./nav/nav";
 
 function HomeSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading home">
-      <Skeleton className="h-[540px] w-full rounded-none" />
-      <div className="mx-auto mt-12 grid max-w-[1500px] gap-5 px-4 sm:px-6 lg:grid-cols-[62fr_38fr] lg:px-10"><Skeleton className="h-[400px]" /><Skeleton className="h-[400px]" /></div>
-      <div className="mt-12 flex gap-5 overflow-hidden px-4 sm:px-6 lg:px-10">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-[2/3] w-56 shrink-0" />)}</div>
+    <div aria-busy="true" aria-label="Loading home" className="animate-[imaxx-fade_300ms_var(--ease-main)_both]">
+      <Skeleton className="h-[85svh] min-h-[540px] w-full rounded-none bg-surface-2/60 lg:-ml-20" />
+      <div className="mt-8 grid gap-10 lg:mt-12">
+        <div className="grid gap-3"><Skeleton className="ml-4 h-6 w-44 sm:ml-6 lg:ml-10" /><SkeletonRail /></div>
+        <div className="grid gap-3"><Skeleton className="ml-4 h-6 w-36 sm:ml-6 lg:ml-10" /><SkeletonRail variant="wide" /></div>
+      </div>
     </div>
   );
 }
@@ -48,14 +51,14 @@ export function HomeView() {
   const feat = pickFeature(d);
 
   return (
-    <div className="pb-4">
+    <div className="pb-8">
       {profile?.kids && <p className="bg-ok/10 px-4 py-2 text-center text-sm text-ok">Kids profile: only age-appropriate titles are shown.</p>}
       <HomeHero banners={d.hero} />
+      <QuickLinks className={`${WRAP} mt-4`} />
       {!signedIn && <SignupStrip />}
-      <HomeDiscover data={d.discover} feature={feat.card} featureLabel={feat.label} genres={d.genres} />
       {REAL_AUTH ? d.rows.map((r) => <RowRail key={r.id} row={r} />) : (
         <>
-          {cont.map((r) => <HRail key={r.id} id={r.id} title={r.title} link={r.link} count={r.items.length}>{r.items.map((c) => <PosterTile key={c.id} card={c} />)}</HRail>)}
+          {cont.map((r) => <HRail key={r.id} id={r.id} title={r.title} link={r.link} variant="wide" count={r.items.length}>{r.items.map((c) => <WideTile key={c.id} card={c} />)}</HRail>)}
           {trending.map((r) => <HRail key={r.id} id={r.id} title={r.title} link={r.link} count={r.items.length}>{r.items.map((c) => <PosterTile key={c.id} card={c} />)}</HRail>)}
           {top10.map((r) => <HRail key={r.id} id={r.id} title={r.title} link={r.link} variant="top" count={r.items.length}>{r.items.map((c, i) => <RankTile key={c.id} card={c} rank={c.top10Rank ?? i + 1} />)}</HRail>)}
           {reco.map((r) => <HRail key={r.id} id={r.id} title={r.title} link={r.link} count={r.items.length}>{r.items.map((c) => <PosterTile key={c.id} card={c} />)}</HRail>)}
@@ -63,6 +66,7 @@ export function HomeView() {
           {upcoming.slice(0, 1).map((r) => <ComingSoonRow key={r.id} id={r.id} title={r.title} items={r.items} link={r.link} />)}
         </>
       )}
+      <HomeDiscover data={d.discover} feature={feat.card} featureLabel={feat.label} genres={d.genres} />
       <GenreTiles available={d.genres} />
     </div>
   );

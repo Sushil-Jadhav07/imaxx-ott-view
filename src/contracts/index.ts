@@ -39,6 +39,11 @@ export interface Title {
   director: string;
   /** Real catalogue only: the director credits as people, so each can open its page. */
   directors?: CastMember[];
+  /** Real catalogue only: the rest of the crew (writer, producer, …), content warnings, spoken languages and the resolutions a viewer can stream. */
+  crew?: (CastMember & { job: string })[];
+  contentWarnings?: string[];
+  spokenLanguages?: string[];
+  resolutions?: string[];
   creatorId?: Id;
   kids: boolean;
   access: AccessType;
@@ -119,6 +124,7 @@ export interface TitleCard {
   poster: string; backdrop: string; kids: boolean; access: AccessType; comingSoon: boolean; releaseDate?: Iso;
   rating: number; top10Rank?: number; tagline: string; runtimeMin: number; /** Series only, set on catalogue lists. */ seasons?: number; /** Series only, real API. */ episodes?: number; progressPct?: number; episodeLabel?: string; inWatchlist?: boolean;
   reminder?: boolean;
+  /** Real API only: the title's logo image (transparent), and its 16:9 thumbnail (`backdrop` is the banner, else the thumbnail). */ logo?: string; thumbnail?: string;
   /** Real API only: average star rating (null until someone rates) and how many ratings. */ avgRating?: number | null; ratingTotal?: number;
 }
 

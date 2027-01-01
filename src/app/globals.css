@@ -6,22 +6,17 @@
   p { text-wrap: pretty; }
 }
 .hero-title { font-family: var(--font-display); letter-spacing: 0.015em; line-height: 0.9; text-shadow: 0 4px 40px rgb(0 0 0 / 0.55); }
+/* Page change: one 200ms fade of the page itself. */
+.imx-page { animation: imaxx-fade 200ms var(--ease-main) both; }
 .rail-fade { mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 40px), transparent 100%); }
 
 /* IMAXX TV helpers: outlined Top 10 numerals, gold hairline rule and horizontal rails. */
 .imx-outline-num { color: transparent; -webkit-text-stroke: 2px var(--color-amber); paint-order: stroke fill; }
 .imx-rule { height: 1px; background: linear-gradient(to right, transparent, rgb(231 197 104 / 0.7) 18%, rgb(231 197 104 / 0.7) 82%, transparent); }
 
-/* Horizontal rails: n cards visible, the next one peeking on small screens. */
-.imx-rail { --rail-gap: 12px; --rail-n: 2.3; gap: var(--rail-gap); }
-.imx-rail > li { flex: 0 0 calc((100% - (var(--rail-n) - 1) * var(--rail-gap)) / var(--rail-n)); min-width: 0; scroll-snap-align: start; }
-@media (min-width: 640px) { .imx-rail { --rail-gap: 16px; --rail-n: 3.3; } }
-@media (min-width: 900px) { .imx-rail { --rail-n: 4.2; } }
-@media (min-width: 1100px) { .imx-rail { --rail-gap: 20px; --rail-n: 5; } }
-.imx-rail--top { --rail-n: 1.7; }
-@media (min-width: 640px) { .imx-rail--top { --rail-n: 2.7; } }
-@media (min-width: 900px) { .imx-rail--top { --rail-n: 3.7; } }
-@media (min-width: 1100px) { .imx-rail--top { --rail-n: 5; } }
-.imx-rail--wide { --rail-n: 1.15; }
-@media (min-width: 640px) { .imx-rail--wide { --rail-n: 2.1; } }
-@media (min-width: 1100px) { .imx-rail--wide { --rail-n: 3; } }
+/* Horizontal rails. Posters are 2:3 and about 186px wide at 1740px (7.5 visible); 16:9 cards about 300px (5 visible); 12px apart. */
+.imx-rail { --poster-w: clamp(130px, 10.7vw, 200px); --wide-w: clamp(240px, 17.2vw, 320px); gap: 12px; }
+.imx-rail > li { flex: 0 0 auto; width: var(--poster-w); min-width: 0; scroll-snap-align: start; }
+.imx-rail--wide > li { width: var(--wide-w); }
+.imx-rail--top > li { width: calc(var(--poster-w) * 1.62); }
+@media (max-width: 639px) { .imx-rail--wide { --wide-w: min(78vw, 300px); } .imx-rail--top { --poster-w: 112px; } }
