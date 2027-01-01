@@ -8,7 +8,7 @@ import { api, errMsg, useMe } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
 import { HomeDiscover } from "./home/HomeDiscover";
 import { HomeHero } from "./home/HomeHero";
-import { ComingSoonRow, GenreTiles, InviteBanner, RowRail, SignupStrip } from "./home/HomeSections";
+import { ComingSoonRow, GenreTiles, InviteBanner, RowRail } from "./home/HomeSections";
 import { HRail, PosterTile, RankTile, SkeletonRail, WideTile, WRAP } from "./home/parts";
 import { QuickLinks } from "./nav/nav";
 
@@ -55,7 +55,6 @@ export function HomeView() {
       {profile?.kids && <p className="bg-ok/10 px-4 py-2 text-center text-sm text-ok">Kids profile: only age-appropriate titles are shown.</p>}
       <HomeHero banners={d.hero} />
       <QuickLinks className={`${WRAP} mt-4`} />
-      {!signedIn && <SignupStrip />}
       {REAL_AUTH ? d.rows.map((r) => <RowRail key={r.id} row={r} />) : (
         <>
           {cont.map((r) => <HRail key={r.id} id={r.id} title={r.title} link={r.link} variant="wide" count={r.items.length}>{r.items.map((c) => <WideTile key={c.id} card={c} />)}</HRail>)}

@@ -22,7 +22,7 @@ export function Shell({ title, sub, children }: { title: string; sub?: string; c
   const link = "underline underline-offset-2 transition-colors duration-150 hover:text-text";
   return (
     <div className="grid min-h-dvh bg-black lg:grid-cols-2">
-      <section className="relative flex min-h-dvh flex-col">
+      <section className="relative flex min-h-dvh flex-col lg:order-2">
         <header className="flex items-center gap-3 px-4 pt-5 sm:px-8 sm:pt-7">
           <button type="button" aria-label="Go back" onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))} className="grid size-11 place-items-center rounded-full text-text transition-colors duration-150 hover:bg-white/10"><ArrowLeft className="size-6" aria-hidden /></button>
           <Link href="/" aria-label="IMAXX TV home" className="flex items-center gap-2"><LogoCrop part="icon" height="34px" /><span className="font-display text-[22px] leading-none tracking-[0.07em]">IMAXX<span className="ml-1.5 text-amber">TV</span></span></Link>

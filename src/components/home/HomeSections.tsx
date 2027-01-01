@@ -90,17 +90,3 @@ export function GenreTiles({ available }: { available: string[] }) {
     </section>
   );
 }
-
-export function SignupStrip() {
-  return (
-    <div className="border-y border-white/10 bg-surface">
-      <div className={`${WRAP} flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3`}>
-        <p className="text-sm text-text/85"><span className="font-semibold text-text">New to IMAXX TV?</span> <span className="text-muted">{REAL_AUTH ? "Create an account to set up profiles for your family." : "Create an account to build My List and get release reminders."}</span></p>
-        <div className="flex gap-2">
-          <Link href="/signup" className={`${goldBtn} h-9 px-4 text-[13px]`}>Sign Up</Link>
-          <Link href="/login" className={`${ghostBtn} h-9 px-4 text-[13px]`}>Log In</Link>
-        </div>
-      </div>
-    </div>
-  );
-}
