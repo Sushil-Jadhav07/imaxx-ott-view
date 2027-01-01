@@ -21,8 +21,8 @@ export function RealHelp() {
   const shown = groups.filter((g) => cat === "all" || g.category === cat);
   const contacts = supportContacts(useAppConfig().data?.support);
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-      <h1 className="font-display text-5xl sm:text-6xl">Help centre</h1>
+    <div className="max-w-[1100px] px-4 pb-8 pt-20 sm:px-6 lg:pl-10 lg:pr-12 lg:pt-16">
+      <h1 className="text-[32px] font-bold leading-tight tracking-[-1px] sm:text-[40px]">Help centre</h1>
       <p className="mt-1 text-muted">Answers to common questions. If they do not help, send a request to the support team.</p>
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_22rem]">
         <section aria-labelledby="faq-h">

@@ -98,7 +98,7 @@ export function PlansView({ embedded = false }: { embedded?: boolean }) {
     </div>
 
     <section aria-labelledby="cmp-h" className="mt-10 max-w-4xl">
-      <h2 id="cmp-h" className="mb-3 font-display text-3xl tracking-wide">Compare plans</h2>
+      <h2 id="cmp-h" className="mb-3 text-[20px] font-semibold tracking-[-0.5px]">Compare plans</h2>
       <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full text-sm">
           <thead><tr className="border-b border-line text-left"><th scope="col" className="p-3 font-medium text-muted sm:p-4"><span className="sr-only">Feature</span></th>{tiers.map((p) => <th key={p.id} scope="col" className={`p-3 text-center font-semibold sm:p-4 ${p.tier === 2 ? "text-amber" : ""}`}>{p.name}{cur?.id === p.id && <span className="ml-1 text-xs font-medium text-muted sm:ml-2">(yours)</span>}</th>)}</tr></thead>

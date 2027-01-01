@@ -60,7 +60,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHead title="Settings" sub="Profile details, language and notification choices." />
-      <div className="grid max-w-2xl gap-4">
+      <div className="grid max-w-5xl gap-4 xl:grid-cols-2 xl:items-start xl:[&>:not(section)]:col-span-2">
         <Card title="Profile details">
           <div className="grid gap-4">
             <Field label="Name">{(p) => <Input {...p} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>

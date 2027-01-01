@@ -7,7 +7,7 @@ import { api } from "@/lib/client";
 
 type Rec = { start(): void; stop(): void; onresult: ((e: any) => void) | null; onend: (() => void) | null; onerror: ((e: any) => void) | null; lang: string; interimResults: boolean };
 
-export function SearchBox({ className = "", autoFocus, onDone, initial = "" }: { className?: string; autoFocus?: boolean; onDone?: () => void; initial?: string }) {
+export function SearchBox({ className = "", autoFocus, onDone, initial = "", shortcut }: { className?: string; autoFocus?: boolean; onDone?: () => void; initial?: string; shortcut?: boolean }) {
   const router = useRouter();
   const [q, setQ] = useState(initial);
   const [dq, setDq] = useState(initial);
@@ -19,8 +19,19 @@ export function SearchBox({ className = "", autoFocus, onDone, initial = "" }: {
   const id = useId();
   const recRef = useRef<Rec | null>(null);
   const wrap = useRef<HTMLFormElement>(null);
+  const field = useRef<HTMLInputElement>(null);
 
   useEffect(() => { setVoiceOk(!!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)); }, []);
+  // "/" jumps to the search field from anywhere on the page, unless you are already typing somewhere.
+  useEffect(() => {
+    if (!shortcut) return;
+    const k = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || t?.closest("input,textarea,select,[contenteditable=true]")) return;
+      e.preventDefault(); field.current?.focus();
+    };
+    document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k);
+  }, [shortcut]);
   useEffect(() => { const t = setTimeout(() => setDq(q), 180); return () => clearTimeout(t); }, [q]);
   useEffect(() => { const h = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); }; document.addEventListener("mousedown", h); return () => document.removeEventListener("mousedown", h); }, []);
 
@@ -49,7 +60,7 @@ export function SearchBox({ className = "", autoFocus, onDone, initial = "" }: {
       <div className="flex h-10 items-center gap-2 rounded-full border border-line bg-surface-2/80 px-3 focus-within:border-amber">
         <Search className="size-4 shrink-0 text-muted" aria-hidden />
         <input
-          role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={active >= 0 ? `${id}-o${active}` : undefined}
+          ref={field} data-testid="search-input" role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={active >= 0 ? `${id}-o${active}` : undefined}
           aria-label="Search titles, actors, genres, languages" autoFocus={autoFocus} value={q} placeholder="Search titles, actors, genres"
           onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(-1); }} onFocus={() => setOpen(true)}
           onKeyDown={(e) => {
@@ -58,6 +69,7 @@ export function SearchBox({ className = "", autoFocus, onDone, initial = "" }: {
             if (e.key === "Escape") setOpen(false);
           }}
           className="min-w-0 flex-1 bg-transparent text-sm placeholder:text-dim focus:outline-none" />
+        {shortcut && !q && <kbd aria-hidden className="hidden h-6 min-w-6 place-items-center rounded-md border border-white/20 px-1.5 text-xs text-muted sm:grid">/</kbd>}
         {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); setActive(-1); }} className="text-muted hover:text-text"><X className="size-4" /></button>}
         {voiceOk && <button type="button" onClick={voice} aria-label={listening ? "Stop voice search" : "Search by voice"} aria-pressed={listening} className={`rounded-full p-1 ${listening ? "bg-amber text-black" : "text-muted hover:text-text"}`}><Mic className="size-4" /></button>}
       </div>

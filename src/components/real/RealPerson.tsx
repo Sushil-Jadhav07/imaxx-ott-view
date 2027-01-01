@@ -23,12 +23,12 @@ export function RealPerson({ id }: { id: string }) {
   }
   const { person: p, credits } = q.data;
   return (
-    <div className={`${WRAP} py-6 sm:py-10`} data-testid="person-page">
+    <div className={`${WRAP} pb-6 pt-20 sm:pb-10 lg:pt-16`} data-testid="person-page">
       {back}
       <div className="grid gap-6 sm:grid-cols-[12rem_1fr] sm:gap-8">
         <SafeImg src={p.photoUrl ?? undefined} fit="object-cover" className="aspect-square w-40 rounded-xl border border-line bg-surface-3 sm:w-48" />
         <div className="min-w-0">
-          <h1 className="font-display text-5xl leading-none tracking-wide sm:text-6xl" data-testid="person-name">{p.name}</h1>
+          <h1 className="text-[32px] font-bold leading-tight tracking-[-1px] sm:text-[40px]" data-testid="person-name">{p.name}</h1>
           {credits.length > 0 && <p className="mt-2 text-sm text-muted" data-testid="person-credits">{credits.length === 1 ? "Credited on 1 title" : `Credited on ${credits.length} titles`}</p>}
           {p.bio ? <p className="mt-4 max-w-2xl whitespace-pre-line text-[15px] leading-relaxed text-text/85" data-testid="person-bio">{p.bio}</p> : <p className="mt-4 text-sm text-dim">No biography has been added yet.</p>}
         </div>

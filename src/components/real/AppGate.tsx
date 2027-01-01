@@ -44,7 +44,7 @@ function Gate({ children }: { children: ReactNode }) {
       <div className="grid min-h-dvh place-items-center px-6 text-center" role="alert" data-testid="maintenance">
         <div className="max-w-md">
           <Wrench className="mx-auto size-10 text-amber" aria-hidden />
-          <h1 className="mt-4 font-display text-5xl">We will be right back</h1>
+          <h1 className="mt-4 text-[32px] font-bold leading-tight tracking-[-1px]">We will be right back</h1>
           <p className="mt-3 text-muted">{c.maintenance.message || "IMAXX TV is down for maintenance."}</p>
           {c.maintenance.endsAt && <p className="mt-2 text-sm text-dim">Expected back around {fmtDateTime(c.maintenance.endsAt)}.</p>}
           <button className={buttonClass("secondary", "md", "mt-6")} onClick={() => void cfg.refetch()}>Check again</button>
@@ -59,7 +59,7 @@ function Gate({ children }: { children: ReactNode }) {
     return (
       <div className="grid min-h-dvh place-items-center px-6 text-center" role="alert" data-testid="update-required">
         <div className="max-w-md">
-          <h1 className="font-display text-5xl">Please update</h1>
+          <h1 className="text-[32px] font-bold leading-tight tracking-[-1px]">Please update</h1>
           <p className="mt-3 text-muted">This version of IMAXX TV is no longer supported.{u?.latestVersion ? ` The latest version is ${u.latestVersion}.` : ""}</p>
           {store ? <a href={store} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "md", "mt-6")}>Get the update</a> : <button className={buttonClass("primary", "md", "mt-6")} onClick={() => window.location.reload()}>Reload</button>}
         </div>

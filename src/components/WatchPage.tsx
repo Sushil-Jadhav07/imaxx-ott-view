@@ -73,7 +73,7 @@ function Denied({ e, id, onRetry, pin, setPin }: { e: ApiClientError; id: string
     <div className="grid min-h-dvh place-items-center bg-bg px-4 py-10" data-testid="denied">
       <div className="grid max-w-lg justify-items-center gap-4 text-center">
         <span className="text-amber">{icon}</span>
-        <h1 className="font-display text-5xl">{heading[e.code] ?? "Cannot play this right now"}</h1>
+        <h1 className="text-[32px] font-bold leading-tight tracking-[-1px]">{heading[e.code] ?? "Cannot play this right now"}</h1>
         <p className="text-muted" data-testid="denied-message">{e.message}</p>
         {e.code === "screen_limit" && devices.length > 0 && (
           <ul className="grid w-full gap-2">{devices.map((d) => <li key={d.id} className="flex items-center justify-between rounded-lg border border-line bg-surface p-3 text-left"><span>{d.name}</span><Button size="sm" variant="danger" loading={rm.isPending} onClick={() => rm.mutate(d.id)} data-testid="remove-device">Sign out that device</Button></li>)}</ul>

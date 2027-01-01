@@ -93,7 +93,7 @@ export function RealDenied({ e, id, onRetry }: { e: ApiClientError; id: string; 
     <div className="grid min-h-dvh place-items-center bg-bg px-4 py-10" data-testid="denied" data-code={code}>
       <div className="grid max-w-lg justify-items-center gap-4 text-center">
         <span className="text-amber">{view.icon}</span>
-        <h1 className="font-display text-5xl">{view.heading}</h1>
+        <h1 className="text-[32px] font-bold leading-tight tracking-[-1px]">{view.heading}</h1>
         <p className="text-muted" data-testid="denied-message">{e.message}</p>
         {code === "SCREEN_LIMIT_REACHED" && <Button size="lg" onClick={() => setSheet(true)} data-testid="show-screens">See where you are watching</Button>}
         <div className="flex flex-wrap justify-center gap-3">

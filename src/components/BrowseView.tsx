@@ -8,6 +8,7 @@ import { api, errMsg, useMe } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
 import { RowRail } from "./home/HomeSections";
 import { PageBand, PillTabs, WRAP } from "./home/parts";
+import { QuickLinks } from "./nav/nav";
 import { SearchBox } from "./SearchBox";
 import { PosterGrid } from "./TitleCard";
 
@@ -34,18 +35,20 @@ export function BrowseView({ heading, type, collection, searchMode }: { heading:
   const noun = kind === "movie" ? "Movie" : kind === "series" ? "Series" : "title";
   const total = list.data?.total ?? 0;
   const countText = `${total} ${noun}${total === 1 || kind === "series" ? "" : "s"}`;
-  const bandImage = items.find((i) => i.backdrop)?.backdrop;
+  const bandImage = searchMode ? undefined : items.find((i) => i.backdrop)?.backdrop;
+  // Search with nothing typed and no filter: show what is newest on the service, under an honest heading.
+  const idle = !!searchMode && !f.q && !active;
+  const shown = idle ? items.slice(0, 28) : items;
   const related = sug.data?.genres ?? [];
   return (
     <>
-      <PageBand image={bandImage} title={searchMode ? "Search results" : heading} sub={searchMode ? (f.q ? <>Results for <span className="font-semibold text-amber">&ldquo;{f.q}&rdquo;</span></> : "Find a title, actor, creator, genre or language.") : undefined}>
+      <PageBand image={bandImage} title={searchMode ? (f.q ? "Search results" : "Search") : heading} sub={searchMode ? (f.q ? <>Results for <span className="font-semibold text-white">&ldquo;{f.q}&rdquo;</span></> : "Find a title, actor, creator, genre or language.") : undefined}>
         {searchMode && (
-          <div className="mt-5 max-w-3xl">
-            <SearchBox initial={f.q} className="[&>div]:h-12 [&>div]:rounded-lg" />
-            {f.q && (
-              <div className="mt-4"><PillTabs label="Result type" value={tab ?? "all"} onChange={(v) => set("type", v === "all" ? "" : v)}
-                items={[{ key: "all", label: counts.data ? `All (${counts.data.movie + counts.data.series})` : "All" }, { key: "movie", label: counts.data ? `Movies (${counts.data.movie})` : "Movies" }, { key: "series", label: counts.data ? `Series (${counts.data.series})` : "Series" }]} /></div>
-            )}
+          <div className="mt-6 w-full max-w-[770px]">
+            <SearchBox shortcut autoFocus initial={f.q} className="[&>div]:h-14 [&>div]:rounded-full [&>div]:px-5 [&_input]:text-base" />
+            <div className="mt-4"><PillTabs label="Result type" value={tab ?? "all"} onChange={(v) => set("type", v === "all" ? "" : v)}
+              items={[{ key: "all", label: counts.data ? `All (${counts.data.movie + counts.data.series})` : "All" }, { key: "movie", label: counts.data ? `Movies (${counts.data.movie})` : "Movies" }, { key: "series", label: counts.data ? `Series (${counts.data.series})` : "Series" }]} /></div>
+            <QuickLinks className="mt-4" />
           </div>
         )}
       </PageBand>
@@ -60,15 +63,16 @@ export function BrowseView({ heading, type, collection, searchMode }: { heading:
             <Select variant="filter" prefix="Year" aria-label="Year" className="order-2 sm:order-none" value={f.year} onChange={(v) => set("year", v)} options={[{ value: "", label: "Any Year" }, ...(filters.data?.years.map(String) ?? [])]} />
             {!f.q && <Select variant="filter" prefix="Sort" aria-label="Sort" className="order-4 col-span-2 sm:order-none sm:col-span-1" value={f.sort} onChange={(v) => set("sort", v)} options={SORTS} />}
             {active > 0 && <button onClick={() => router.replace(`${path}${f.q ? `?q=${encodeURIComponent(f.q)}` : ""}`)} className="order-5 col-span-2 h-11 rounded-lg px-3 text-left text-sm font-medium text-amber hover:underline sm:order-none sm:col-span-1">Clear filters ({active})</button>}
-            {list.data && <p className="order-6 col-span-2 text-sm font-medium text-text/85 sm:order-none sm:ml-auto sm:text-base" aria-live="polite">{countText}</p>}
+            {list.data && !idle && <p className="order-6 col-span-2 text-sm font-medium text-text/85 sm:order-none sm:ml-auto sm:text-base" aria-live="polite">{countText}</p>}
           </div>
         )}
         {collection && list.data && <p className="mb-4 text-sm font-medium text-text/85">{countText}</p>}
+        {idle && items.length > 0 && <h2 className="mt-8 text-[20px] font-semibold tracking-[-0.5px]">New on IMAXX TV</h2>}
         <div className="mt-6" aria-live="polite">
-          {list.isLoading ? <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">{Array.from({ length: 12 }).map((_, i) => <Skeleton key={i} className="aspect-[2/3]" />)}</div>
+          {list.isLoading ? <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7">{Array.from({ length: 14 }).map((_, i) => <Skeleton key={i} className="aspect-[2/3]" />)}</div>
             : list.error ? <ErrorState message={errMsg(list.error)} onRetry={() => list.refetch()} />
             : items.length === 0 ? <EmptyState icon={<SearchX className="size-8" />} title="Nothing matches" action={<Link href="/browse" className={buttonClass("secondary")}>Browse everything</Link>}>{f.q ? `No title, actor, creator, genre or language matches "${f.q}". Check the spelling or try a broader word.` : "Try removing a filter."}</EmptyState>
-            : <PosterGrid items={items} />}
+            : <PosterGrid items={shown} dense={!!searchMode} />}
         </div>
         {searchMode && related.length > 0 && (
           <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-line-soft pt-6">

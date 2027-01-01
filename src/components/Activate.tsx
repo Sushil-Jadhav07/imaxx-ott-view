@@ -19,8 +19,8 @@ function Inner() {
   const [code, setCode] = useState((sp.get("code") ?? "").toUpperCase());
   const m = useMutation({ mutationFn: () => api.tvActivate(code) });
   return (
-    <div className="mx-auto grid max-w-md gap-4 px-4 py-12">
-      <Tv className="size-10 text-amber" aria-hidden /><h1 className="font-display text-5xl">Activate your TV</h1>
+    <div className="mx-auto grid max-w-md gap-4 px-4 pb-12 pt-20">
+      <Tv className="size-10 text-amber" aria-hidden /><h1 className="text-[32px] font-bold leading-tight tracking-[-1px]">Activate your TV</h1>
       <p className="text-muted">Enter the code shown on your TV. You can also scan the QR code on the TV screen.</p>
       {m.isSuccess ? <Notice tone="ok" title="TV approved">{m.data.message}</Notice> : (
         <form onSubmit={(e) => { e.preventDefault(); m.mutate(); }} className="grid gap-3">

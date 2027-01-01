@@ -106,6 +106,6 @@ export function PosterCard({ card, rank, className = "", alwaysSave, replace }: 
   );
 }
 
-export function PosterGrid({ items }: { items: Card[] }) {
-  return <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 [&>div]:w-full">{items.map((c) => <PosterCard key={c.id} card={c} />)}</div>;
+export function PosterGrid({ items, dense }: { items: Card[]; dense?: boolean }) {
+  return <div className={`grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 ${dense ? "xl:grid-cols-7" : "xl:grid-cols-6"} [&>div]:w-full`}>{items.map((c) => <PosterCard key={c.id} card={c} />)}</div>;
 }

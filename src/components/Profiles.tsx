@@ -1,5 +1,6 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AVATAR_COLORS } from "@/api-client/adapter";
 import { LANGUAGES, ProfileInput, type Profile } from "@/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, Pencil, Plus, ShieldCheck } from "lucide-react";
@@ -10,13 +11,17 @@ import { Controller, useForm } from "react-hook-form";
 import { Badge, Button, Dialog, Field, Input, Notice, Select, Skeleton, Switch, useToast } from "@/ui";
 import { api, errCode, errMsg, needsPin, useMe } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
+import { ProfileAvatar } from "./Avatar";
 import { PinDialog } from "./PinDialog";
+import { ProfileWizard } from "./profile/ProfileWizard";
 import { RealProfileEditor } from "./real/RealProfileEditor";
 
-const COLORS = ["#FFB33C", "#3CC7FF", "#7DD87F", "#FF7A8A", "#B28CFF", "#FF9F5A"];
+/** Profile picture: one of the twelve avatars on its colour, with a small Kids tag. */
 const Avatar = ({ p, size = 96 }: { p: Pick<Profile, "name" | "color" | "kids">; size?: number }) => (
-  <span className="relative grid place-items-center rounded-2xl font-display text-black" style={{ background: p.color, width: size, height: size, fontSize: size * 0.5 }}>{p.name[0]}
-    {p.kids && <span className="absolute -bottom-1 -right-1 rounded-full bg-ok px-1.5 py-0.5 font-sans text-[10px] font-bold">KIDS</span>}</span>
+  <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
+    <ProfileAvatar p={p} className="size-full" />
+    {p.kids && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-ok px-2 py-0.5 font-sans text-[10px] font-bold text-black">KIDS</span>}
+  </span>
 );
 
 /** "Who's watching?" picker. Used at /profiles and by the TV preview. */
@@ -40,14 +45,14 @@ export function ProfilePicker({ onPicked, tv }: { onPicked?: () => void; tv?: bo
   if (loading || !me) return <div className="flex justify-center gap-6 p-12">{[0, 1, 2].map((i) => <Skeleton key={i} className="size-28" />)}</div>;
   return (
     <div className={`mx-auto grid max-w-3xl place-items-center gap-8 px-4 py-12 text-center ${tv ? "min-h-dvh content-center" : ""}`}>
-      <h1 className={`font-display ${tv ? "text-7xl" : "text-5xl"}`}>Who is watching?</h1>
+      <h1 className={`font-bold tracking-[-1px] ${tv ? "text-7xl" : "text-[36px] sm:text-[44px]"}`}>Who is watching?</h1>
       <ul className="flex flex-wrap justify-center gap-6">
         {me.profiles.map((p) => (
           <li key={p.id}>
             <button data-tv data-testid={`profile-${p.name}`} onClick={() => { setErr(""); setPin(""); if (needsPin(me, p)) setPinFor(p); else pick.mutate({ id: p.id }); }}
-              className="group grid justify-items-center gap-2 rounded-2xl p-2 outline-offset-4 transition hover:bg-white/5 focus-visible:bg-white/8">
+              className="group grid justify-items-center gap-3 rounded-2xl p-2 outline-offset-4 transition-transform duration-150 hover:scale-[1.04] focus-visible:bg-white/8">
               <Avatar p={p} size={tv ? 140 : 104} />
-              <span className="flex items-center gap-1 text-base font-medium group-hover:text-amber">{p.name}{p.pinLocked && <Lock className="size-3.5 text-muted" aria-label="PIN protected" />}</span>
+              <span className="flex items-center gap-1 text-base font-medium group-hover:text-white">{p.name}{p.pinLocked && <Lock className="size-3.5 text-muted" aria-label="PIN protected" />}</span>
               {p.id === me.activeProfileId && <span className="text-xs text-amber">Active</span>}
             </button>
           </li>
@@ -72,7 +77,7 @@ export function ProfileEditor({ profile, open, onClose, parental }: { profile?: 
   const [serverErr, setServerErr] = useState(""); const [pinAsk, setPinAsk] = useState(false);
   const catalog = useQuery({ queryKey: ["titles", "all-for-block"], queryFn: () => api.listTitles({}), enabled: open && !!parental });
   const { register, handleSubmit, control, watch, reset, setValue, formState: { errors, isSubmitting } } = useForm<FormVals>({ resolver: zodResolver(ProfileInput) as never });
-  useEffect(() => { if (open) { setServerErr(""); reset({ name: profile?.name ?? "", kids: profile?.kids ?? false, maxAge: profile?.maxAge ?? 18, color: profile?.color ?? COLORS[0], language: profile?.language ?? "English", pin: undefined, pinLocked: profile?.pinLocked ?? false, dailyLimitMin: profile?.dailyLimitMin ?? null, blockedTitleIds: profile?.blockedTitleIds ?? [] }); } }, [open, profile, reset]);
+  useEffect(() => { if (open) { setServerErr(""); reset({ name: profile?.name ?? "", kids: profile?.kids ?? false, maxAge: profile?.maxAge ?? 18, color: profile?.color ?? AVATAR_COLORS[0], language: profile?.language ?? "English", pin: undefined, pinLocked: profile?.pinLocked ?? false, dailyLimitMin: profile?.dailyLimitMin ?? null, blockedTitleIds: profile?.blockedTitleIds ?? [] }); } }, [open, profile, reset]);
   const kids = watch("kids"); const blocked = watch("blockedTitleIds") ?? [];
   const save = handleSubmit(async (v) => {
     setServerErr("");
@@ -87,8 +92,8 @@ export function ProfileEditor({ profile, open, onClose, parental }: { profile?: 
         footer={<>{profile && <Button variant="danger" onClick={remove} className="mr-auto">Delete</Button>}<Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={isSubmitting} onClick={save}>Save</Button></>}>
         <form className="grid gap-4" onSubmit={save} noValidate>
           <Field label="Name" error={errors.name?.message}>{(p) => <Input {...p} {...register("name")} />}</Field>
-          <fieldset><legend className="mb-1.5 text-[13px] font-medium text-muted">Colour</legend>
-            <Controller control={control} name="color" render={({ field }) => (<div className="flex gap-2">{COLORS.map((c) => <button type="button" key={c} aria-label={`Colour ${c}`} aria-pressed={field.value === c} onClick={() => field.onChange(c)} className={`size-8 rounded-full border-2 ${field.value === c ? "border-white" : "border-transparent"}`} style={{ background: c }} />)}</div>)} />
+          <fieldset><legend className="mb-1.5 text-[13px] font-medium text-muted">Avatar</legend>
+            <Controller control={control} name="color" render={({ field }) => (<div className="flex flex-wrap gap-2">{AVATAR_COLORS.map((c, i) => <button type="button" key={c} aria-label={`Avatar ${i + 1}`} aria-pressed={field.value === c} onClick={() => field.onChange(c)} className={`rounded-full p-0.5 ${field.value === c ? "ring-2 ring-white" : "ring-1 ring-transparent"}`}><ProfileAvatar p={{ name: "", color: c }} className="size-9" /></button>)}</div>)} />
           </fieldset>
           <Controller control={control} name="kids" render={({ field }) => <Switch checked={field.value} onChange={(v) => { field.onChange(v); if (v) setValue("maxAge", 7); }} label="Kids profile" description="Child-friendly home. Only age-appropriate kids titles, no reviews or purchases." />} />
           <Field label="Allowed age rating" hint={kids ? "Kids profiles top out at 12+" : "Titles rated above this need the profile PIN or are hidden"}>{(p) => (
@@ -115,14 +120,15 @@ export function ProfileEditor({ profile, open, onClose, parental }: { profile?: 
 
 export function ProfilesManager({ parental }: { parental?: boolean }) {
   const { me, loading } = useMe();
-  const [editing, setEditing] = useState<Profile | undefined>(); const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Profile | undefined>(); const [open, setOpen] = useState(false); const [adding, setAdding] = useState(false);
   if (loading || !me) return <Skeleton className="h-48" />;
   return (
     <div className="grid gap-4">
       <ul className="grid gap-3 sm:grid-cols-2">
         {me.profiles.map((p) => <li key={p.id}><ProfileRow p={p} parental={parental} onEdit={() => { setEditing(p); setOpen(true); }} /></li>)}
-        {me.profiles.length < (me.real?.maxProfiles ?? 5) && <li><button onClick={() => { setEditing(undefined); setOpen(true); }} className="flex h-full min-h-24 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line text-muted hover:border-amber hover:text-white"><Plus className="size-5" />Add profile</button></li>}
+        {me.profiles.length < (me.real?.maxProfiles ?? 5) && <li><button data-testid="add-profile" onClick={() => setAdding(true)} className="flex h-full min-h-24 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/25 text-muted transition-colors duration-150 hover:border-white/60 hover:text-white"><Plus className="size-5" />Add profile</button></li>}
       </ul>
+      <ProfileWizard open={adding} onClose={() => setAdding(false)} />
       {REAL_AUTH ? <RealProfileEditor profile={editing} open={open} onClose={() => setOpen(false)} />
         : <ProfileEditor profile={editing} open={open} onClose={() => setOpen(false)} parental={parental} />}
     </div>

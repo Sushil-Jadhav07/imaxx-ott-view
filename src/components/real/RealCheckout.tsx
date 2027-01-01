@@ -254,7 +254,7 @@ function Inner() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto max-w-2xl px-4 py-10"><h1 className="font-display text-5xl">Checkout</h1>{children}</div>;
+  return <div className="mx-auto max-w-2xl px-4 pb-10 pt-20 lg:pt-16"><h1 className="text-[32px] font-bold leading-tight tracking-[-1px]">Checkout</h1>{children}</div>;
 }
 function Status({ icon, title, children, testid }: { icon: React.ReactNode; title: string; children?: React.ReactNode; testid: string }) {
   return <div className="mt-8 grid place-items-center gap-3 rounded-xl border border-line bg-surface p-12 text-center" role="status" aria-live="polite" data-testid={testid}>{icon}<p className="text-lg font-semibold">{title}</p><p className="text-sm text-muted">{children}</p></div>;

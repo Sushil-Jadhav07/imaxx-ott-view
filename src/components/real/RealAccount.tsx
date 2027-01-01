@@ -57,7 +57,7 @@ export function RealSettings() {
   return (
     <>
       <PageHead title="Settings" sub="Your details, notifications, password and account." />
-      <div className="grid max-w-2xl gap-4">
+      <div className="grid max-w-5xl gap-4 xl:grid-cols-2 xl:items-start xl:[&>:not(section)]:col-span-2">
         <ProfileDetails key={u.id} u={u} />
         {u.email && <EmailCard u={u} />}
         <Notifications prefs={u.notificationPrefs} />

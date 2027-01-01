@@ -49,7 +49,7 @@ function CodeForm({ initial = "", error = "" }: { initial?: string; error?: stri
   };
   return (
     <form onSubmit={go} className="grid gap-4" data-testid="pay-code-form">
-      <div className="grid justify-items-start gap-2"><Tv className="size-8 text-amber" aria-hidden /><h1 className="font-display text-4xl">Pay for your TV</h1>
+      <div className="grid justify-items-start gap-2"><Tv className="size-8 text-amber" aria-hidden /><h1 className="text-[32px] font-bold leading-tight tracking-[-1px]">Pay for your TV</h1>
         <p className="text-muted">Enter the code shown on your TV.</p></div>
       <Field label="Code from your TV" error={err}>
         {(f) => <Input {...f} value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} placeholder="K7QM-3XPA" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
@@ -145,7 +145,7 @@ function PayCode({ code, again }: { code: string; again: () => void }) {
 
   return (
     <div className="grid gap-5" data-testid="pay-review" data-kind={d.kind}>
-      <div><h1 className="font-display text-4xl">Pay for your TV</h1>
+      <div><h1 className="text-[32px] font-bold leading-tight tracking-[-1px]">Pay for your TV</h1>
         {left !== undefined && <p className={`mt-1 text-sm ${left <= 60 ? "text-warn" : "text-dim"}`} data-testid="pay-countdown" role="timer" aria-live="off">Code valid for <strong className="tabular-nums">{clock(left)}</strong></p>}
         <p className="mt-1 text-muted">For <strong className="text-text" data-testid="pay-account">{who}</strong>{d.account.name ? ` (${d.account.name})` : ""}. Not you? Close this page.</p></div>
 
@@ -249,7 +249,7 @@ function Done() {
   return (
     <div className="grid justify-items-center gap-4 pt-10 text-center" data-testid="pay-done">
       <CheckCircle2 className="size-14 text-ok" aria-hidden />
-      <h1 className="font-display text-5xl">Done!</h1>
+      <h1 className="text-[32px] font-bold leading-tight tracking-[-1px]">Done!</h1>
       <p className="text-lg text-muted">Continue on your TV.</p>
       <p className="text-sm text-dim">You can close this page.</p>
     </div>
@@ -260,7 +260,7 @@ function Final({ message, code, again, done }: { message: string; code?: string;
   return (
     <div className="grid justify-items-center gap-4 pt-10 text-center" data-testid="pay-final" data-code={code}>
       {done || code === "PAY_CODE_USED" ? <CheckCircle2 className="size-12 text-ok" aria-hidden /> : <CircleAlert className="size-12 text-amber" aria-hidden />}
-      <h1 className="font-display text-4xl" data-testid="pay-final-message">{message}</h1>
+      <h1 className="text-[32px] font-bold leading-tight tracking-[-1px]" data-testid="pay-final-message">{message}</h1>
       {code === "PAY_CODE_USED" ? <p className="text-muted">Continue on your TV.</p>
         : <div className="flex flex-wrap justify-center gap-3"><Button variant="secondary" onClick={again}>Enter a different code</Button><Link href="/" className={buttonClass("outline")}>Go to IMAXX TV</Link></div>}
     </div>

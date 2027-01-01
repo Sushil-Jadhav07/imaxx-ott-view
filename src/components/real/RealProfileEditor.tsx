@@ -7,6 +7,7 @@ import { Button, Dialog, Field, Input, Notice, Select, Switch, useToast } from "
 import type { Profile, ProfileInput } from "@/contracts";
 import { AVATAR_COLORS } from "@/api-client/adapter";
 import { api, errCode, errMsg, useMe } from "@/lib/client";
+import { ProfileAvatar } from "../Avatar";
 import { useLanguages } from "./useLanguages";
 
 export const RATING_OPTIONS: [number, string][] = [[0, "U (all ages)"], [7, "U/A 7+"], [13, "U/A 13+"], [16, "U/A 16+"], [18, "A (18+)"]];
@@ -79,8 +80,8 @@ function Editor({ profile, onClose }: { profile?: Profile; onClose: () => void }
       footer={<>{profile && !primary && <Button variant="danger" onClick={() => { setDeleting(true); setPin(""); setErr(""); }} className="mr-auto">Delete</Button>}<Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={busy} onClick={save}>Save</Button></>}>
       <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); save(); }} noValidate>
         <Field label="Name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-        <fieldset><legend className="mb-1.5 text-[13px] font-medium text-muted">Colour</legend>
-          <div className="flex flex-wrap gap-2">{AVATAR_COLORS.map((c, i) => <button type="button" key={c} aria-label={`Colour ${i + 1}`} aria-pressed={color === c} onClick={() => setColor(c)} className={`size-8 rounded-full border-2 ${color === c ? "border-white" : "border-transparent"}`} style={{ background: c }} />)}</div>
+        <fieldset><legend className="mb-1.5 text-[13px] font-medium text-muted">Avatar</legend>
+          <div className="flex flex-wrap gap-2">{AVATAR_COLORS.map((c, i) => <button type="button" key={c} aria-label={`Avatar ${i + 1}`} aria-pressed={color === c} onClick={() => setColor(c)} className={`rounded-full p-0.5 ${color === c ? "ring-2 ring-white" : "ring-1 ring-transparent"}`}><ProfileAvatar p={{ name: "", color: c }} className="size-9" /></button>)}</div>
         </fieldset>
         <Switch checked={kids} disabled={primary} label="Kids profile" description={primary ? "The main profile cannot be deleted or made a Kids profile." : "Only age-appropriate kids titles."}
           onChange={(v) => { setKids(v); if (v) { setMaxAge(7); setLocked(false); } }} />

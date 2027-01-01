@@ -158,7 +158,7 @@ export function PageBand({ title, sub, image, children }: { title: ReactNode; su
 export function PillTabs<T extends string>({ label, value, onChange, items }: { label: string; value: T; onChange: (v: T) => void; items: { key: T; label: ReactNode }[] }) {
   return (
     <div role="tablist" aria-label={label} className="flex flex-wrap gap-2">
-      {items.map((it) => <button key={it.key} role="tab" aria-selected={value === it.key} onClick={() => onChange(it.key)} className={`h-10 rounded-full border px-5 text-sm font-semibold transition-colors duration-150 ${value === it.key ? "border-amber bg-amber text-[#14110b]" : "border-white/20 text-text/85 hover:border-white/50 hover:text-white"}`}>{it.label}</button>)}
+      {items.map((it) => <button key={it.key} role="tab" aria-selected={value === it.key} onClick={() => onChange(it.key)} className={`h-10 rounded-full border px-5 text-sm font-semibold transition-colors duration-150 ${value === it.key ? "border-white bg-white text-black" : "border-white/20 text-text/85 hover:border-white/50 hover:text-white"}`}>{it.label}</button>)}
     </div>
   );
 }

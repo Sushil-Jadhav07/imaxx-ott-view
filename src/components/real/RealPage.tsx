@@ -19,8 +19,8 @@ export function RealPage({ slug, fallback }: { slug: string; fallback?: React.Re
   if (q.error || !q.data) return <div className="mx-auto max-w-xl px-4 py-16"><ErrorState title="This page could not load" message={errMsg(accountError(q.error))} onRetry={() => q.refetch()} /></div>;
   const p = q.data;
   return (
-    <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6" data-testid="content-page">
-      <h1 className="font-display text-5xl sm:text-6xl">{p.title}</h1>
+    <article className="mx-auto max-w-3xl px-4 pb-10 pt-20 sm:px-6 lg:pt-16" data-testid="content-page">
+      <h1 className="text-[32px] font-bold leading-tight tracking-[-1px] sm:text-[40px]">{p.title}</h1>
       <p className="mt-1 text-xs text-dim">Version {p.version} · updated {fmtDate(p.updatedAt)}</p>
       <Markdown source={p.body} className="mt-6" />
     </article>

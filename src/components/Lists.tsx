@@ -92,8 +92,8 @@ export function ComingSoon() {
   const { me } = useMe();
   const q = useQuery({ queryKey: ["titles", me?.activeProfileId ?? "guest", "upcoming"], queryFn: () => api.getHome(), select: (h) => h.rows.find((r) => r.kind === "upcoming")?.items ?? [] });
   return (
-    <div className="mx-auto max-w-[1500px] px-4 py-8 sm:px-6 lg:px-10">
-      <h1 className="font-display text-5xl sm:text-6xl">Coming soon</h1>
+    <div className="mx-auto max-w-[1500px] px-4 pb-8 pt-20 sm:px-6 lg:px-10 lg:pt-16">
+      <h1 className="text-[32px] font-bold leading-tight tracking-[-1px] sm:text-[40px]">Coming soon</h1>
       <p className="mt-1 text-sm text-muted">{REAL_AUTH ? "Upcoming titles on IMAXX TV. Reminders are coming soon." : "Tap Remind me and the reminder appears in your notifications. Demo: no push is sent."}</p>
       {q.isLoading ? <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48" />)}</div>
         : q.error ? <div className="mt-6"><ErrorState message={errMsg(q.error)} onRetry={() => q.refetch()} /></div>
