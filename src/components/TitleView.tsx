@@ -94,6 +94,8 @@ function Detail({ d, signedIn, kids, variant }: { d: TitleDetail; signedIn: bool
   const progressEp = d.progress && !d.progress.completed ? d.progress.episodeId : undefined;
   const runtime = REAL_AUTH ? metaParts(t, d.card.seasons ?? (seasons.length || undefined)).filter((m) => /\d+h|\d+m|Season/.test(m))[0] : t.type === "movie" ? (t.runtimeMin ? mins(t.runtimeMin) : "") : seasons.length ? `${seasons.length} Season${seasons.length > 1 ? "s" : ""}` : "";
   const quality = REAL_AUTH ? topQuality(t.resolutions) : undefined;
+  // Genres, language, and runtime (movies) or seasons (series): each only when the catalogue sent it.
+  const line = REAL_AUTH ? metaParts(t, d.card.seasons ?? (seasons.length || undefined)) : [t.genres.slice(0, 3).join(", "), runtime].filter(Boolean);
   const people = [...t.cast.map((c) => ({ name: c.name, role: c.role, photo: c.photo, personId: c.personId })), ...(t.directors?.length ? t.directors : t.director ? [{ name: t.director, role: "Director", photo: undefined as string | undefined, personId: undefined as string | undefined }] : []).map((c) => ({ name: c.name, role: "Director", photo: c.photo, personId: c.personId }))];
   const logo = d.card.logo;
   const pad = "px-5 sm:px-8";
@@ -146,12 +148,11 @@ function Detail({ d, signedIn, kids, variant }: { d: TitleDetail; signedIn: bool
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[17px] font-semibold text-white">
             {REAL_AUTH ? <RealRating card={d.card} className="size-4" /> : <span className="inline-flex items-center gap-1"><Star className="size-4 fill-amber text-amber" aria-hidden />{t.rating.toFixed(1)}{t.ratingCount ? <span className="text-sm font-normal text-white/55">({t.ratingCount})</span> : null}</span>}
             {t.year ? <span>{t.year}</span> : null}
-            {runtime ? <span className="font-medium">{runtime}</span> : null}
             {quality && <span className="rounded-[4px] border border-white/60 px-1.5 text-[12px] font-semibold leading-5" data-testid="quality">{quality}</span>}
           </p>
           <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[14px] text-white/75">
             <span className="rounded-[4px] bg-white/15 px-2 py-0.5 text-[13px] font-semibold text-white">{ageText(t.ageRating)}</span>
-            {t.genres.map((g, k) => <span key={g} className={k ? "before:mr-2.5 before:content-['•'] before:text-white/40" : ""}>{g}</span>)}
+            {line.map((m, k) => <span key={m} className={k ? "before:mr-2.5 before:content-['•'] before:text-white/40" : ""}>{m}</span>)}
           </p>
           <p className="mt-4 max-w-[60ch] text-[15px] leading-7 text-white/85">{t.synopsis}</p>
         </div>
@@ -246,7 +247,7 @@ function Detail({ d, signedIn, kids, variant }: { d: TitleDetail; signedIn: bool
 function MyListButton({ card, inList: demoInList }: { card: TitleDetail["card"]; inList: boolean }) {
   const real = useInMyList(card);
   const inList = REAL_AUTH ? real : demoInList; // the real catalogue answers from the profile's list, the demo from the title
-  return <SaveButton card={{ ...card, inWatchlist: inList }} className="!size-12 !rounded-full !border-2 !border-white/45 !bg-black/35 !text-white hover:!border-white hover:!bg-white/15" />;
+  return <SaveButton label card={{ ...card, inWatchlist: inList }} className="!flex !size-auto !h-12 !min-w-12 !items-center !justify-center !gap-2 !rounded-full !border-2 !border-white/45 !bg-black/35 !text-white hover:!border-white hover:!bg-white/15 sm:!px-5 [&_svg]:!size-5" />;
 }
 
 function TrailerDialog({ open, onClose, id, src, name }: { open: boolean; onClose: () => void; id: string; src?: string; name: string }) {

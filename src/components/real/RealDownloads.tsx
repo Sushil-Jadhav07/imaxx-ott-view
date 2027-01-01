@@ -38,9 +38,9 @@ function Inner() {
           : <ul className="grid gap-3">{items.map((d) => {
             const l = downloadLabel(d);
             return (
-              <li key={d.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3" data-testid="download-row">
+              <li key={d.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3 sm:flex-nowrap" data-testid="download-row">
                 <SafeImg src={d.title.posterUrl ?? undefined} className="h-20 w-14 rounded-md" />
-                <div className="min-w-0 flex-1"><p className="truncate font-medium">{l.name}{l.episode && <span className="text-muted"> · {l.episode}</span>}</p>
+                <div className="min-w-0 flex-1 basis-40"><p className="truncate font-medium">{l.name}{l.episode && <span className="text-muted"> · {l.episode}</span>}</p>
                   <p className="text-sm text-muted">{d.quality} · {l.expired ? <span className="text-bad">Expired {fmtDate(d.expiresAt)}</span> : `Expires ${fmtDate(d.expiresAt)}`} · saved {fmtDate(d.createdAt)}</p></div>
                 {l.expired && <Badge tone="bad">Expired</Badge>}
                 <Button variant="secondary" size="sm" loading={renew.isPending && renew.variables === d.id} disabled={!profileId} onClick={() => renew.mutate(d.id)} aria-label={`Renew download ${l.name}`}><RefreshCw className="size-4" aria-hidden />Renew</Button>

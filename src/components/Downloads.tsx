@@ -36,9 +36,9 @@ function Inner() {
         {q.isLoading ? <Skeleton className="h-40" /> : q.error ? <ErrorState message={errMsg(q.error)} onRetry={() => q.refetch()} />
           : !items.length ? <EmptyState icon={<DownloadCloud className="size-8" />} title="No downloads yet" action={<Link href="/browse" className={buttonClass()}>Find titles to download</Link>}>Open a title and choose Download. Premium plans, rentals and purchases can download when the rights holder allows it.</EmptyState>
           : <ul className="grid gap-3">{items.map((d) => (
-            <li key={d.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3" data-testid="download-row">
+            <li key={d.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3 sm:flex-nowrap" data-testid="download-row">
               <img src={d.poster} alt="" className="h-20 w-14 rounded-md object-cover" />
-              <div className="min-w-0 flex-1"><p className="truncate font-medium">{d.titleName}{d.episodeLabel && <span className="text-muted"> · {d.episodeLabel}</span>}</p>
+              <div className="min-w-0 flex-1 basis-40"><p className="truncate font-medium">{d.titleName}{d.episodeLabel && <span className="text-muted"> · {d.episodeLabel}</span>}</p>
                 <p className="text-sm text-muted">{d.quality} · {d.sizeMb} MB · {d.expired ? <span className="text-bad">Expired {fmtDate(d.expiresAt)}</span> : `Expires ${fmtDate(d.expiresAt)}`}</p></div>
               {d.expired ? <Badge tone="bad">Renew online</Badge> : <Link href={`/watch/${d.titleId}?${d.episodeId ? `ep=${d.episodeId}&` : ""}download=${encodeURIComponent(d.id)}`} className={buttonClass("primary", "sm")}>Play offline</Link>}
               {!d.expired && <button onClick={() => exp.mutate(d.id)} className="hidden text-xs text-dim underline hover:text-white sm:block" title="Demo tool">Expire now (demo)</button>}

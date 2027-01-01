@@ -15,7 +15,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, Omit<InputHTMLAttribut
   return (
     <div className="relative">
       <input ref={ref} type={shown ? "text" : "password"} className={cn(control, "h-11 pr-11", className)} {...p} />
-      <button type="button" onClick={() => setShown((s) => !s)} aria-label={shown ? "Hide password" : "Show password"} aria-pressed={shown} className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-md text-muted transition-colors duration-150 hover:text-text">{shown ? <EyeOff className="size-[18px]" aria-hidden /> : <Eye className="size-[18px]" aria-hidden />}</button>
+      <button type="button" onClick={() => setShown((s) => !s)} aria-label="Show characters" aria-pressed={shown} className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-md text-muted transition-colors duration-150 hover:text-text">{shown ? <EyeOff className="size-[18px]" aria-hidden /> : <Eye className="size-[18px]" aria-hidden />}</button>
     </div>
   );
 });

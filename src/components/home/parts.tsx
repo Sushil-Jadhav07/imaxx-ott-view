@@ -59,7 +59,7 @@ export function HRail({ id, title, link, variant = "", children, count, linkLabe
   const measure = () => { const el = ref.current; if (!el) return; setEdge({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 8 }); };
   useEffect(() => { measure(); window.addEventListener("resize", measure); return () => window.removeEventListener("resize", measure); }, [count]);
   const go = (dir: number) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.85, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  const arrow = "absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-black/70 text-white backdrop-blur transition duration-150 hover:border-amber hover:text-amber focus-visible:opacity-100 md:grid";
+  const arrow = "absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-black/70 text-white backdrop-blur transition duration-150 hover:border-white hover:text-white focus-visible:opacity-100 md:grid";
   return (
     <section aria-labelledby={id} className={`group/rail ${HOME_SECTION}`}>
       <div className={WRAP}><SectionHead id={id} title={title} link={link} linkLabel={linkLabel} /></div>

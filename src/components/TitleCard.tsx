@@ -21,7 +21,7 @@ export function useInMyList(card: Card): boolean {
   return REAL_AUTH ? !!saved.data?.items.some((c) => c.id === card.id) : !!card.inWatchlist;
 }
 
-export function SaveButton({ card, className = "" }: { card: Card; className?: string }) {
+export function SaveButton({ card, className = "", label }: { card: Card; className?: string; label?: boolean }) {
   const { profile } = useMe();
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -47,8 +47,9 @@ export function SaveButton({ card, className = "" }: { card: Card; className?: s
   if (!profile) return null;
   return (
     <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); m.mutate(!inList); }} disabled={m.isPending} aria-pressed={inList} aria-label={inList ? `Remove ${card.name} from My List` : `Add ${card.name} to My List`}
-      className={`grid size-9 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-amber hover:text-black ${className}`}>
+      className={`grid size-9 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-white hover:text-black ${className}`}>
       {inList ? <BookmarkCheck className="size-4" /> : <Bookmark className="size-4" />}
+      {label && <span className="hidden text-[15px] font-semibold sm:inline">{inList ? "In My List" : "Add to My List"}</span>}
     </button>
   );
 }
