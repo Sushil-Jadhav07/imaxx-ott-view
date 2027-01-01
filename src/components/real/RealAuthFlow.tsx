@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Button, Field, Input, Notice, useToast } from "@/ui";
+import { Button, Field, Input, Notice, useToast, PasswordInput } from "@/ui";
 import { realApi, type AuthResult, type CodeSent } from "@/api-client/real";
 import { api, errCode, errMsg, fmtDate } from "@/lib/client";
 import { Shell } from "../AuthShell";
@@ -32,8 +32,8 @@ const GOOGLE_ERRORS: Record<string, string> = {
 const safeNext = (v: string | null) => (v && v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/\\") ? v : "/");
 
 const Tabs = <T extends string>({ label, value, onChange, items }: { label: string; value: T; onChange: (v: T) => void; items: [T, string][] }) => (
-  <div role="tablist" aria-label={label} className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface p-1">
-    {items.map(([k, text]) => <button key={k} type="button" role="tab" aria-selected={value === k} onClick={() => onChange(k)} className={`h-9 rounded-md text-sm font-semibold ${value === k ? "bg-amber text-[#14110b]" : "text-muted hover:text-text"}`}>{text}</button>)}
+  <div role="tablist" aria-label={label} className="grid grid-cols-2 gap-1 rounded-xl border border-white/12 bg-white/[0.04] p-1">
+    {items.map(([k, text]) => <button key={k} type="button" role="tab" aria-selected={value === k} onClick={() => onChange(k)} className={`h-10 rounded-lg text-sm font-semibold transition-colors duration-150 ${value === k ? "bg-white/14 text-white" : "text-muted hover:text-text"}`}>{text}</button>)}
   </div>
 );
 const Linkish = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => <button type="button" onClick={onClick} className="text-amber underline">{children}</button>;
@@ -103,7 +103,7 @@ function LogIn({ next, finish, reason, deleted }: { next: string; finish: Finish
   );
 
   return (
-    <Shell title="Log in">
+    <Shell title="Welcome back to IMAXX TV" sub="Log in to keep watching">
       {deleted && <Notice tone="info" title="Account scheduled for deletion">You are signed out everywhere. To keep the account, restore it before {fmtDate(deleted)} from <Link href="/recover?restore=1" className="text-amber underline">Restore account</Link>.</Notice>}
       {reason && <Notice tone="warn">{reason === "ACCOUNT_BLOCKED" ? "This account has been blocked by IMAXX TV." : "You were signed out. Log in again."}</Notice>}
       <Tabs label="How to log in" value={tab} onChange={(t) => { setTab(t); setError(""); }} items={[["code", "Email code"], ["password", "Password"]]} />
@@ -157,7 +157,7 @@ function PasswordForm({ finish, onError, clear }: { finish: Finish; onError: (e:
       }
     })}>
       <Field label="Email or phone number" error={errors.who?.message}>{(p) => <Input {...p} autoComplete="username" {...register("who")} />}</Field>
-      <Field label="Password" error={errors.password?.message}>{(p) => <Input {...p} type="password" autoComplete="current-password" {...register("password")} />}</Field>
+      <Field label="Password" error={errors.password?.message}>{(p) => <PasswordInput {...p} autoComplete="current-password" {...register("password")} />}</Field>
       <Button type="submit" size="lg" loading={isSubmitting} disabled={locked > 0}>{locked > 0 ? `Try again in ${mmss(locked)}` : "Log in"}</Button>
       {wrong && <p className="text-xs text-muted">Signed up with a code or Google? You may not have a password yet: use Email code.</p>}
     </form>
@@ -190,7 +190,7 @@ function SignUp({ next, finish }: { next: string; finish: Finish }) {
   );
 
   return (
-    <Shell title="Create your account">
+    <Shell title="Create your account" sub="Join IMAXX TV in a minute">
       <form className="grid gap-4" noValidate onSubmit={handleSubmit(async (v) => {
         setError(""); setTaken(false);
         try {
@@ -204,7 +204,7 @@ function SignUp({ next, finish }: { next: string; finish: Finish }) {
         <Field label="Full name" error={errors.name?.message}>{(p) => <Input {...p} autoComplete="name" {...register("name")} />}</Field>
         <Field label="Email" hint="Email, phone, or both." error={errors.email?.message}>{(p) => <Input {...p} type="email" autoComplete="email" {...register("email")} />}</Field>
         <Field label="Phone number" hint="10-digit Indian number" error={errors.phone?.message}>{(p) => <Input {...p} type="tel" inputMode="tel" autoComplete="tel" {...register("phone")} />}</Field>
-        <Field label="Password" hint="At least 8 characters, with a letter and a number" error={errors.password?.message}>{(p) => <Input {...p} type="password" autoComplete="new-password" {...register("password")} />}</Field>
+        <Field label="Password" hint="At least 8 characters, with a letter and a number" error={errors.password?.message}>{(p) => <PasswordInput {...p} autoComplete="new-password" {...register("password")} />}</Field>
         <Button type="submit" size="lg" loading={isSubmitting}>Create account</Button>
       </form>
       {error && <Notice tone="bad">{error}{taken && <> <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-amber underline">Log in with email code</Link> instead.</>}</Notice>}
@@ -256,7 +256,7 @@ function ForgotPassword() {
         if (errCode(x) === "RESET_TOKEN_INVALID") { setRestart("That took too long. Ask for a new code."); setStep({ at: "email" }); } else setErr(errMsg(x));
       } finally { setBusy(false); }
     }}>
-      <Field label="New password" hint="At least 8 characters, with a letter and a number" error={err}>{(p) => <Input {...p} type="password" autoComplete="new-password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} />}</Field>
+      <Field label="New password" hint="At least 8 characters, with a letter and a number" error={err}>{(p) => <PasswordInput {...p} autoComplete="new-password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} />}</Field>
       <Button type="submit" size="lg" loading={busy}>Save password</Button>
     </form>
   );

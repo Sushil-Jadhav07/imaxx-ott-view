@@ -1,11 +1,23 @@
 "use client";
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { cn } from "./cn";
 
-const control = "w-full rounded-md border border-line bg-surface-2 px-3 text-sm text-text placeholder:text-dim transition-colors hover:border-amber/50 focus:border-amber focus:outline-none disabled:opacity-60 aria-[invalid=true]:border-bad";
+const control = "w-full rounded-lg border border-white/15 bg-white/[0.04] px-3.5 text-sm text-text placeholder:text-dim transition-colors duration-150 hover:border-white/30 focus:border-amber focus:outline-none disabled:opacity-60 aria-[invalid=true]:border-bad";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
-  return <input ref={ref} className={cn(control, "h-10", className)} {...p} />;
+  return <input ref={ref} className={cn(control, "h-11", className)} {...p} />;
+});
+
+/** A password field with a Show / Hide button. Everything else is a normal Input, so it works with register(). */
+export const PasswordInput = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, "type">>(function PasswordInput({ className, ...p }, ref) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <input ref={ref} type={shown ? "text" : "password"} className={cn(control, "h-11 pr-11", className)} {...p} />
+      <button type="button" onClick={() => setShown((s) => !s)} aria-label={shown ? "Hide password" : "Show password"} aria-pressed={shown} className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-md text-muted transition-colors duration-150 hover:text-text">{shown ? <EyeOff className="size-[18px]" aria-hidden /> : <Eye className="size-[18px]" aria-hidden />}</button>
+    </div>
+  );
 });
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...p }, ref) {
   return <textarea ref={ref} className={cn(control, "min-h-24 py-2", className)} {...p} />;

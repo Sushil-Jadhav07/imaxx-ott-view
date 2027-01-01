@@ -2,7 +2,7 @@
 /** /account/parental against the real API: one PIN for the whole account, then the per-profile limits. */
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Button, Field, Input, Notice, Select, Skeleton, useToast } from "@/ui";
+import { Button, Field, Input, Notice, Select, Skeleton, useToast, PasswordInput } from "@/ui";
 import { realApi, type ApiUser, type PinProof } from "@/api-client/real";
 import { errCode, errMsg, useMe } from "@/lib/client";
 import { Card, PageHead } from "../account/AccountShell";
@@ -71,7 +71,7 @@ function PinCard({ hasPin, user }: { hasPin: boolean; user: ApiUser }) {
         {hasPin && <>
           <Field label="Confirm it is you with">{(p) => <Select {...p} value={proof} onChange={(v) => { setProof(v as Proof); setSecret(""); setErr(""); }} options={proofs} />}</Field>
           {proof === "currentPin" && <PinField label="Current PIN" value={secret} onChange={setSecret} />}
-          {proof === "password" && <Field label="Account password">{(p) => <Input {...p} type="password" autoComplete="current-password" value={secret} onChange={(e) => setSecret(e.target.value)} />}</Field>}
+          {proof === "password" && <Field label="Account password">{(p) => <PasswordInput {...p} autoComplete="current-password" value={secret} onChange={(e) => setSecret(e.target.value)} />}</Field>}
           {proof === "otp" && <>
             <Button variant="secondary" loading={busy && !sent} onClick={emailCode}>{sent ? "Send the code again" : `Email a code to ${user.email}`}</Button>
             {sent && <Field label="Code from the email">{(p) => <Input {...p} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={secret} onChange={(e) => setSecret(e.target.value.replace(/\D/g, ""))} />}</Field>}

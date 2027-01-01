@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Laptop, Smartphone, Tv } from "lucide-react";
 import { useState } from "react";
-import { Badge, Button, ConfirmDialog, Dialog, EmptyState, ErrorState, Field, Input, Notice, Select, Skeleton, Switch, useToast } from "@/ui";
+import { Badge, Button, ConfirmDialog, Dialog, EmptyState, ErrorState, Field, Input, Notice, Select, Skeleton, Switch, useToast, PasswordInput } from "@/ui";
 import { realApi, type ApiUser, type NotificationPrefs } from "@/api-client/real";
 import { errCode, errMsg, fmtDate, fmtDateTime, useMe } from "@/lib/client";
 import { OverviewCard } from "../account/pages1";
@@ -147,8 +147,8 @@ function PasswordCard({ u }: { u: ApiUser }) {
         if (u.hasPassword && !current) return setLocal("Enter your current password.");
         save.mutate();
       }}>
-        {u.hasPassword && <Field label="Current password">{(p) => <Input {...p} type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />}</Field>}
-        <Field label="New password" hint="At least 8 characters, with a letter and a number. Other devices are signed out.">{(p) => <Input {...p} type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />}</Field>
+        {u.hasPassword && <Field label="Current password">{(p) => <PasswordInput {...p} autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />}</Field>}
+        <Field label="New password" hint="At least 8 characters, with a letter and a number. Other devices are signed out.">{(p) => <PasswordInput {...p} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />}</Field>
         {(local || save.error) && <Notice tone="bad">{local || errMsg(save.error)}</Notice>}
         {done && <Notice tone="ok">{done}</Notice>}
         <div><Button type="submit" loading={save.isPending}>{u.hasPassword ? "Change password" : "Set password"}</Button></div>

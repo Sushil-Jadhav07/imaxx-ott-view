@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Button, Field, Input, Notice } from "@/ui";
+import { Button, Field, Input, Notice, PasswordInput } from "@/ui";
 import { api, errMsg } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
 import { Shell } from "./AuthShell";
@@ -46,7 +46,7 @@ function DemoAuthFlow({ mode }: { mode: Mode }) {
   if (stage === "done") return <Shell title="Password updated" sub="You can log in with your new password now."><Link href="/login" className="inline-flex h-10 items-center justify-center rounded-md bg-amber px-4 font-semibold text-black">Go to log in</Link></Shell>;
 
   return (
-    <Shell title={mode === "login" ? "Log in" : mode === "signup" ? "Create your account" : "Recover your account"} sub={mode === "recover" ? "We will email a one-time code to confirm it is you." : undefined}>
+    <Shell title={mode === "login" ? "Welcome back to IMAXX TV" : mode === "signup" ? "Create your account" : "Recover your account"} sub={mode === "recover" ? "We will email a one-time code to confirm it is you." : mode === "login" ? "Log in to keep watching" : undefined}>
       {mode === "login" && <LoginForm onChallenge={(c) => { setChallenge(c); setStage("otp"); }} setError={setError} />}
       {mode === "signup" && <SignupForm initialRef={sp.get("ref") ?? ""} onChallenge={(c) => { setChallenge(c); setStage("otp"); }} setError={setError} />}
       {mode === "recover" && <RecoverForm onChallenge={(c) => { setChallenge(c); setStage("otp"); }} setError={setError} />}
@@ -76,7 +76,7 @@ function LoginForm({ onChallenge, setError }: { onChallenge: (c: OtpChallenge) =
   return (
     <form className="grid gap-4" noValidate onSubmit={handleSubmit(async (v) => { setError(""); try { onChallenge(await api.login(v)); } catch (e) { setError(errMsg(e)); } })}>
       <Field label="Email" error={errors.email?.message}>{(p) => <Input {...p} type="email" autoComplete="email" {...register("email")} />}</Field>
-      <Field label="Password" error={errors.password?.message}>{(p) => <Input {...p} type="password" autoComplete="current-password" {...register("password")} />}</Field>
+      <Field label="Password" error={errors.password?.message}>{(p) => <PasswordInput {...p} autoComplete="current-password" {...register("password")} />}</Field>
       <Button type="submit" size="lg" loading={isSubmitting}>Continue</Button>
     </form>
   );
@@ -87,7 +87,7 @@ function SignupForm({ onChallenge, setError, initialRef }: { onChallenge: (c: Ot
     <form className="grid gap-4" noValidate onSubmit={handleSubmit(async (v) => { setError(""); try { onChallenge(await api.signup(v)); } catch (e) { setError(errMsg(e)); } })}>
       <Field label="Full name" error={errors.name?.message}>{(p) => <Input {...p} autoComplete="name" {...register("name")} />}</Field>
       <Field label="Email" error={errors.email?.message}>{(p) => <Input {...p} type="email" autoComplete="email" {...register("email")} />}</Field>
-      <Field label="Password" hint="At least 8 characters" error={errors.password?.message}>{(p) => <Input {...p} type="password" autoComplete="new-password" {...register("password")} />}</Field>
+      <Field label="Password" hint="At least 8 characters" error={errors.password?.message}>{(p) => <PasswordInput {...p} autoComplete="new-password" {...register("password")} />}</Field>
       <Field label="Referral code (optional)" hint="Try AARAV100 to see the referral flow" error={errors.referralCode?.message}>{(p) => <Input {...p} autoCapitalize="characters" {...register("referralCode")} />}</Field>
       <Button type="submit" size="lg" loading={isSubmitting}>Create account</Button>
     </form>
@@ -124,7 +124,7 @@ function ResetStep({ challengeId, onDone }: { challengeId: string; onDone: () =>
   const [pw, setPw] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   return (
     <form className="grid gap-4" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setErr(""); try { await api.resetPassword({ challengeId, password: pw }); onDone(); } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); } }}>
-      <Field label="New password" hint="At least 8 characters" error={err}>{(p) => <Input {...p} type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />}</Field>
+      <Field label="New password" hint="At least 8 characters" error={err}>{(p) => <PasswordInput {...p} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />}</Field>
       <Button type="submit" size="lg" loading={busy}>Save password</Button>
     </form>
   );
