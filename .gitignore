@@ -29,3 +29,6 @@ AGENTS.md
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# design reference images, local only
+design-refs/
