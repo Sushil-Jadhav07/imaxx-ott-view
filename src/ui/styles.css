@@ -1,6 +1,6 @@
 /* IMAXX TV black-and-gold tokens (Viewer). "amber" is the champagne gold #E7C568; line is bronze #94672B at low opacity. */
 @theme {
-  --color-bg: #080808;
+  --color-bg: #000000;
   --color-surface: #16130f;
   --color-surface-2: #1d1913;
   --color-surface-3: #27211a;
@@ -18,6 +18,7 @@
   --color-info: #5cc8ff;
   --font-display: "Bebas Neue", "Oswald", Impact, "Arial Narrow", sans-serif;
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ease-main: cubic-bezier(0.22, 1, 0.36, 1);
   --shadow-pop: 0 18px 50px -12px rgb(0 0 0 / 0.65);
 }
 
@@ -25,9 +26,14 @@
   html { color-scheme: dark; background: var(--color-bg); }
   body { background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
   :focus-visible { outline: 2px solid var(--color-amber); outline-offset: 2px; border-radius: 4px; }
+  html[data-locked="true"] { overflow: hidden; }
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  .lenis.lenis-stopped { overflow: clip; }
   ::selection { background: rgb(231 197 104 / 0.35); }
   button, [role="button"], a, select, summary { touch-action: manipulation; }
-  dialog::backdrop { background: rgb(3 8 14 / 0.72); backdrop-filter: blur(3px); }
+  dialog::backdrop { background: rgb(0 0 0 / 0.72); backdrop-filter: blur(6px); }
+  html { scrollbar-gutter: stable; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; } }
 }
 
@@ -35,5 +41,7 @@
 @utility font-display { font-family: var(--font-display); letter-spacing: 0.02em; }
 
 @keyframes imaxx-shimmer { 0% { background-position: -300px 0; } 100% { background-position: 300px 0; } }
+@keyframes imaxx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes imaxx-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes imaxx-pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes imaxx-hero-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
