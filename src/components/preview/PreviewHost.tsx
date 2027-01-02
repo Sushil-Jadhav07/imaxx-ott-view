@@ -71,7 +71,7 @@ function Card({ card, rect, source }: { card: TitleCard; rect: DOMRect; source: 
   const href = `/title/${card.id}`;
   return (
     <div ref={root} role="group" aria-label={`${card.name}: preview`} data-testid="hover-preview" onPointerEnter={holdPreview} onPointerLeave={releasePreview}
-      className="fixed z-[70] overflow-hidden rounded-xl bg-[#181818] shadow-[0_24px_60px_rgba(0,0,0,0.8)] ring-1 ring-white/10" style={{ width, left: rect.left, top: rect.top }}>
+      className="fixed z-[70] overflow-hidden rounded-xl bg-surface-2 shadow-[0_24px_60px_rgba(0,0,0,0.8)] ring-1 ring-white/10" style={{ width, left: rect.left, top: rect.top }}>
       <div className="relative aspect-video bg-surface-2">
         <SafeImg src={card.thumbnail || card.backdrop || card.poster} fallbackText={card.name} loading="eager" className="absolute inset-0 size-full" />
         {trailer && <TrailerLayer src={trailer} muted onPlaying={() => setPlaying(true)} onError={() => { setTrailer(null); setPlaying(false); }} className="absolute inset-0 size-full object-cover" fadeMs={400} />}
@@ -80,7 +80,7 @@ function Card({ card, rect, source }: { card: TitleCard; rect: DOMRect; source: 
       <div className="p-4">
         <p className="mb-2.5 truncate text-[14px] font-semibold text-white">{card.name}</p>
         <div className="flex items-center gap-2">
-          <Link href={card.comingSoon ? href : `/watch/${card.id}`} aria-label={`Play ${card.name}`} className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-black transition-transform duration-150 hover:scale-105"><Play className="size-5 fill-current" aria-hidden /></Link>
+          <Link href={card.comingSoon ? href : `/watch/${card.id}`} aria-label={`Play ${card.name}`} className="grid size-10 shrink-0 place-items-center rounded-full bg-amber text-black transition duration-150 hover:scale-105 hover:bg-[#f2d584]"><Play className="size-5 fill-current" aria-hidden /></Link>
           <SaveButton card={card} className={`!size-9 !rounded-full !border-2 !border-white/45 !bg-transparent hover:!border-white hover:!bg-white/10 hover:!text-white`} />
           <Link href={`${href}#rate`} aria-label={`Rate ${card.name}`} className={round}><ThumbsUp className="size-4" aria-hidden /></Link>
           <Link href={href} aria-label={`More about ${card.name}`} className={`${round} ml-auto`}><ChevronDown className="size-5" aria-hidden /></Link>

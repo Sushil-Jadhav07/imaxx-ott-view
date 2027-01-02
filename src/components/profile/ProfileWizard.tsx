@@ -136,7 +136,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
                   <Select id="pw-lang" value={language} onChange={setLanguage} options={REAL_AUTH ? langs.options : [...LANGUAGES]} />
                 </div>
                 {!kids && <Switch checked={locked} disabled={REAL_AUTH && !hasPin && !locked} onChange={setLocked} label={REAL_AUTH ? "Require the parental PIN to open this profile" : "Require PIN to open this profile"} description={REAL_AUTH && !hasPin ? "Set a parental PIN first." : undefined} />}
-                {REAL_AUTH && !kids && !hasPin && <p className="-mt-3 text-xs"><Link href="/account/parental" onClick={onClose} className="text-amber underline">Set a parental PIN</Link></p>}
+                {REAL_AUTH && !kids && !hasPin && <p className="-mt-3 text-xs"><Link href="/account/parental" onClick={onClose} className="text-text underline">Set a parental PIN</Link></p>}
                 {needPin && <PinField value={pin} onChange={setPin} label="Parental PIN" />}
                 {!REAL_AUTH && <div className="grid gap-1.5"><label htmlFor="pw-pin" className="text-[13px] font-medium text-muted">PIN (optional)</label><Input id="pw-pin" inputMode="numeric" maxLength={4} autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} /><p className="text-xs text-dim">4 digits. Protects the profile, restricted titles and purchases.</p></div>}
               </div>

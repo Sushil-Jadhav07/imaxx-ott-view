@@ -82,12 +82,12 @@ export function RealLiveWatch({ id }: { id: string }) {
   const sub = reason === "not_started" ? "The player opens here when the stream starts." : reason === "ended" ? "No replay is available for this event." : reason === "sign_in" ? "Live events are for signed-in viewers." : reason === "subscription_required" ? "See plans to start watching." : event.replaySeconds ? `Replay · ${secs(event.replaySeconds)}` : "";
   return (
     <div className={`${WRAP} py-5 sm:py-8`} data-testid="live-event">
-      <Link href="/live" className="mb-4 inline-flex items-center gap-1.5 text-sm text-text/85 transition hover:text-amber"><ArrowLeft className="size-4" aria-hidden />Back to Live</Link>
+      <Link href="/live" className="mb-4 inline-flex items-center gap-1.5 text-sm text-text/85 transition hover:text-white"><ArrowLeft className="size-4" aria-hidden />Back to Live</Link>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-8">
         <div className="relative aspect-video overflow-hidden rounded-xl border border-line bg-black">
           <SafeImg src={poster} className="absolute inset-0 size-full opacity-40" />
           <div className="absolute inset-0 grid place-items-center p-6 text-center"><div>
-            {reason === "sign_in" || reason === "subscription_required" ? <Lock className="mx-auto size-9 text-amber" aria-hidden /> : reason ? <VideoOff className="mx-auto size-9 text-amber" aria-hidden /> : <Tv className="mx-auto size-9 text-amber" aria-hidden />}
+            {reason === "sign_in" || reason === "subscription_required" ? <Lock className="mx-auto size-9 text-muted" aria-hidden /> : reason ? <VideoOff className="mx-auto size-9 text-muted" aria-hidden /> : <Tv className="mx-auto size-9 text-muted" aria-hidden />}
             <p className="mt-3 text-lg font-semibold" data-testid="live-headline">{headline}</p>{sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
             <div className="mt-4 flex flex-wrap justify-center gap-3">
               {reason === null && <Link href={`/watch/live/${encodeURIComponent(id)}`} className={`${goldBtn} h-12 px-7 text-base`} data-testid="live-watch"><Play className="size-5 fill-current" aria-hidden />{replay ? "Watch replay" : "Watch live"}</Link>}
@@ -101,17 +101,17 @@ export function RealLiveWatch({ id }: { id: string }) {
           {event.status === "live" && event.onAir !== false && <span className="absolute left-3 top-3"><Status s="live" /></span>}
         </div>
         <div className="min-w-0">
-          {event.creator && <p className="text-[15px] font-semibold text-amber">{event.creator.name}</p>}
+          {event.creator && <p className="text-[15px] font-semibold text-muted">{event.creator.name}</p>}
           <h1 className="mt-1 font-display text-4xl leading-[1] tracking-wide sm:text-5xl">{event.title}</h1>
           {event.description && <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-text/85">{event.description}</p>}
-          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"><span className="inline-flex items-center gap-2 font-medium text-amber"><CalendarDays className="size-4" aria-hidden />{when}</span>{event.status !== "live" && <Status s={row.status} />}</p>
+          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"><span className="inline-flex items-center gap-2 font-medium text-text"><CalendarDays className="size-4" aria-hidden />{when}</span>{event.status !== "live" && <Status s={row.status} />}</p>
           {ads.enabled && <p className="mt-2 text-xs text-dim" data-testid="ads-note">{ads.note}</p>}
           <p className="mt-2 text-xs text-dim">{event.access === "subscription" ? "Included with a subscription" : "Free to watch"}{event.ageRating ? ` · ${event.ageRating}` : ""}</p>
           {more.length > 0 && (
             <section aria-labelledby="more-h" className="mt-7 border-t border-line-soft pt-5"><h2 id="more-h" className="mb-3 text-xl font-semibold">{same.length ? `More from ${event.creator?.name}` : "More live events"}</h2>
               <ul className="grid gap-3">{more.slice(0, 4).map((x) => (
-                <li key={x.id}><Link href={`/live/${x.id}`} className="group grid grid-cols-[7.5rem_1fr_auto] items-center gap-3 overflow-hidden rounded-xl border border-line bg-surface p-2 transition hover:border-amber/70"><span className="relative block aspect-video overflow-hidden rounded-lg bg-surface-3"><SafeImg src={x.bannerUrl ?? x.posterUrl ?? ""} className="size-full" /></span>
-                  <span className="min-w-0"><span className="block truncate font-semibold group-hover:text-amber">{x.title}</span><span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-muted"><CalendarDays className="size-3.5" aria-hidden />{x.status === "live" ? "On air now" : `${dShort(x.scheduledAt)}, ${tShort(x.scheduledAt)}`}</span></span><ChevronRight className="size-4 text-muted" aria-hidden /></Link></li>))}</ul></section>
+                <li key={x.id}><Link href={`/live/${x.id}`} className="group grid grid-cols-[7.5rem_1fr_auto] items-center gap-3 overflow-hidden rounded-xl border border-white/[0.07] bg-surface-2 p-2 transition hover:border-white/30"><span className="relative block aspect-video overflow-hidden rounded-lg bg-surface-3"><SafeImg src={x.bannerUrl ?? x.posterUrl ?? ""} className="size-full" /></span>
+                  <span className="min-w-0"><span className="block truncate font-semibold group-hover:text-white">{x.title}</span><span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-muted"><CalendarDays className="size-3.5" aria-hidden />{x.status === "live" ? "On air now" : `${dShort(x.scheduledAt)}, ${tShort(x.scheduledAt)}`}</span></span><ChevronRight className="size-4 text-muted" aria-hidden /></Link></li>))}</ul></section>
           )}
         </div>
       </div>

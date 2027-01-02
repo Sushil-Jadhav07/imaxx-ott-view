@@ -333,7 +333,7 @@ export interface HomePayload {
   promos: Banner[];
   discover: { feature?: TitleCard; featureLabel: string; shortcuts: { kind: "new" | "top10"; label: string; sub: string; covers: string[] }[] };
   genres: string[];
-  rows: { id: Id; kind: HomeRow["kind"]; title: string; genre?: string; items: TitleCard[]; link?: string }[];
+  rows: { id: Id; kind: HomeRow["kind"]; title: string; genre?: string; items: TitleCard[]; link?: string; /** Real API: the shape the admin chose for the row ("poster", "landscape", "numbered"). */ cardStyle?: string }[];
 }
 export interface TitleDetail {
   title: Title & { rating: number; ratingCount: number };

@@ -22,7 +22,7 @@ function inline(text: string, key = "i"): ReactNode[] {
       const label = m[3], href = m[4];
       const safe = m[2].startsWith("!") ? undefined : safeHref(href);
       if (m[2].startsWith("!")) out.push(label);
-      else if (safe) out.push(<a key={k} href={safe} target={safe.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer nofollow" className="text-amber underline">{inline(label, k)}</a>);
+      else if (safe) out.push(<a key={k} href={safe} target={safe.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer nofollow" className="text-text underline">{inline(label, k)}</a>);
       else out.push(label);
     } else if (m[5]) out.push(<strong key={k}>{inline(m[5].slice(2, -2), k)}</strong>);
     else if (m[6]) out.push(<em key={k}>{inline(m[6].slice(1, -1), k)}</em>);
@@ -86,7 +86,7 @@ export function Markdown({ source, className = "" }: { source: string; className
           case "p": return <p key={key}>{inline(b.text, key)}</p>;
           case "ul": return <ul key={key} className="list-disc space-y-1 pl-6">{b.items.map((x, j) => <li key={j}>{inline(x, `${key}-${j}`)}</li>)}</ul>;
           case "ol": return <ol key={key} className="list-decimal space-y-1 pl-6">{b.items.map((x, j) => <li key={j}>{inline(x, `${key}-${j}`)}</li>)}</ol>;
-          case "quote": return <blockquote key={key} className="border-l-2 border-amber/60 pl-4 text-muted">{inline(b.text, key)}</blockquote>;
+          case "quote": return <blockquote key={key} className="border-l-2 border-white/25 pl-4 text-muted">{inline(b.text, key)}</blockquote>;
           case "hr": return <hr key={key} className="border-line" />;
           case "code": return <pre key={key} className="overflow-x-auto rounded-lg bg-surface-3 p-3 text-sm"><code>{b.text}</code></pre>;
           default: return <Fragment key={key} />;

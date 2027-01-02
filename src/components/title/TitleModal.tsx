@@ -2,6 +2,7 @@
 import { X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { lockPage, reducedMotion, unlockPage } from "@/lib/smooth";
 import { closePreview } from "../preview/store";
 import { TitleView } from "../TitleView";
@@ -22,6 +23,7 @@ export function TitleModal({ id }: { id: string }) {
   const pathname = usePathname();
   const panel = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const flow = FLOW.test(backgroundPath());
 
   // Opened from the player or a payment page: load the same URL as a full page.
@@ -65,18 +67,29 @@ export function TitleModal({ id }: { id: string }) {
     else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
   };
 
-  if (flow) return null;
-  return (
+  if (flow || typeof document === "undefined") return null;
+  // Drawn in a portal on <body>: the route template wraps this slot in an animated element, which would otherwise keep the popup
+  // (and its dim and blur) underneath the navigation rail and the bell.
+  const closeBtn = "place-items-center rounded-full border border-white/15 bg-surface-3 text-white shadow-[0_6px_20px_rgba(0,0,0,0.5)] transition-colors duration-150 hover:bg-white hover:text-black";
+  return createPortal(
     <div className={`fixed inset-0 z-[80] grid place-items-center p-0 sm:p-6 ${closing ? "pointer-events-none" : ""}`} onKeyDown={onKey}
       style={{ opacity: closing ? 0 : 1, transition: `opacity ${closing ? 180 : 0}ms var(--ease-main)` }}>
       <div aria-hidden className="absolute inset-0 animate-[imaxx-fade_260ms_var(--ease-main)_both] bg-black/75 backdrop-blur-md" onPointerDown={close} />
-      <div ref={panel} role="dialog" aria-modal="true" aria-label="Title details" tabIndex={-1} data-lenis-prevent data-testid="title-modal"
-        className="relative h-dvh w-full max-w-[990px] overflow-y-auto overscroll-contain bg-[#161514] outline-none sm:h-auto sm:max-h-full sm:rounded-xl">
-        <div className="sticky top-0 z-30 h-0">
-          <button type="button" onClick={close} aria-label="Close" className="absolute right-3 top-3 grid size-10 place-items-center rounded-full bg-black/65 text-white backdrop-blur transition-colors duration-150 hover:bg-black/90 sm:right-4 sm:top-4"><X className="size-5" /></button>
+      <div className="relative w-full max-w-[990px]">
+        {/* Wide screens: the close button sits beside the popup, so it is never over the text. */}
+        <button type="button" onClick={close} aria-label="Close" className={`absolute -right-14 top-0 z-40 hidden size-11 ${closeBtn} min-[1100px]:grid`}><X className="size-5" /></button>
+        <div ref={panel} role="dialog" aria-modal="true" aria-label="Title details" tabIndex={-1} data-lenis-prevent data-testid="title-modal" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 24)}
+          className="scrollbar-none relative h-dvh w-full overflow-y-auto overscroll-contain bg-surface outline-none sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:rounded-xl">
+          {/* Narrow screens: a bar along the top that turns solid once the page scrolls under it. */}
+          <div className="sticky top-0 z-30 h-0 min-[1100px]:hidden">
+            <div className={`flex h-14 items-center justify-end px-3 transition-colors duration-150 ${scrolled ? "bg-surface/95 backdrop-blur" : ""}`}>
+              <button type="button" onClick={close} aria-label="Close" className={`grid size-10 ${closeBtn}`}><X className="size-5" /></button>
+            </div>
+          </div>
+          <TitleView id={id} variant="modal" />
         </div>
-        <TitleView id={id} variant="modal" />
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

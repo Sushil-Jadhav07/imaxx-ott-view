@@ -96,7 +96,7 @@ function PaymentRow({ p }: { p: ApiPayment }) {
       <Td>{p.item}<span className="block text-xs text-dim">{KIND[p.kind]} · {PURPOSE[p.purpose]}{p.method ? ` · ${p.method.toUpperCase()}` : ""}{p.status === "failed" && p.failureReason ? ` · ${p.failureReason}` : ""}</span></Td>
       <Td>{rupees(p.amount)}{p.refunded > 0 && <span className="block text-xs text-dim">refunded {rupees(p.refunded)}</span>}</Td>
       <Td><Badge tone={st.tone}>{st.label}</Badge></Td>
-      <Td>{p.hasInvoice ? <button type="button" onClick={download} disabled={busy} className="inline-flex items-center gap-1 text-amber hover:underline disabled:opacity-60" data-testid="invoice"><Download className="size-3.5" aria-hidden />{busy ? "Preparing…" : p.invoiceNumber ?? "Invoice"}</button> : <span className="text-dim">None</span>}</Td>
+      <Td>{p.hasInvoice ? <button type="button" onClick={download} disabled={busy} className="inline-flex items-center gap-1 text-text hover:underline disabled:opacity-60" data-testid="invoice"><Download className="size-3.5" aria-hidden />{busy ? "Preparing…" : p.invoiceNumber ?? "Invoice"}</button> : <span className="text-dim">None</span>}</Td>
     </Tr>
   );
 }
@@ -107,7 +107,7 @@ function TitleRow({ t, kind, now }: { t: OwnedTitle; kind: "buy" | "rent"; now: 
   return (
     <li className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3" data-testid="my-title">
       <span className="block h-20 w-14 shrink-0 overflow-hidden rounded-md bg-surface-3"><SafeImg src={t.poster ?? ""} className="size-full" /></span>
-      <div className="min-w-0 flex-1"><Link href={`/title/${t.slug}`} className="block truncate font-medium hover:text-amber">{t.name}</Link>
+      <div className="min-w-0 flex-1"><Link href={`/title/${t.slug}`} className="block truncate font-medium hover:text-white">{t.name}</Link>
         <p className="text-sm text-muted">{kind === "buy" ? `Purchased ${fmtDate(t.at)}` : active ? <span className="text-amber" data-testid="countdown">Rented · {timeLeft(Date.parse(t.expiresAt!) - now)} left</span> : `Rental ended ${fmtDate(t.expiresAt)}`}</p></div>
       {active ? <Link href={watch} className={buttonClass("primary", "sm")}>{t.type === "series" ? "Open" : "Watch"}</Link> : <Link href={`/title/${t.slug}`} className={buttonClass("secondary", "sm")}>Rent again</Link>}
     </li>
@@ -129,8 +129,8 @@ export function RealMyTitles() {
     <>
       <PageHead title="My Titles" sub="Everything you can watch because of your plan, a purchase or a rental." />
       <section className="mb-8"><h2 className="mb-3 font-semibold">Subscribed</h2>
-        {e.plan?.active ? <div className="rounded-xl border border-line bg-surface p-4 text-sm" data-testid="my-plan"><p><strong>{e.plan.view.name} {periodInfo(e.plan.view.period).label.toLowerCase()}</strong> includes every subscription title{e.plan.endsAt ? ` until ${fmtDate(e.plan.endsAt)}` : ""}.</p>{e.upcoming && <p className="mt-1 text-muted">Then {e.upcoming.view.name} from {fmtDate(e.upcoming.startsAt)}.</p>}<Link href="/browse" className="mt-2 inline-block text-amber hover:underline">Browse titles</Link></div>
-          : <p className="text-sm text-dim">No plan. <Link href="/plans" className="text-amber hover:underline">See plans</Link></p>}
+        {e.plan?.active ? <div className="rounded-xl border border-line bg-surface p-4 text-sm" data-testid="my-plan"><p><strong>{e.plan.view.name} {periodInfo(e.plan.view.period).label.toLowerCase()}</strong> includes every subscription title{e.plan.endsAt ? ` until ${fmtDate(e.plan.endsAt)}` : ""}.</p>{e.upcoming && <p className="mt-1 text-muted">Then {e.upcoming.view.name} from {fmtDate(e.upcoming.startsAt)}.</p>}<Link href="/browse" className="mt-2 inline-block text-text hover:underline">Browse titles</Link></div>
+          : <p className="text-sm text-dim">No plan. <Link href="/plans" className="text-text hover:underline">See plans</Link></p>}
       </section>
       <Section title="Purchased" items={e.purchases} kind="buy" empty="Titles you buy stay here for good." now={now} />
       <Section title="Rented" items={live} kind="rent" empty="No active rentals." now={now} />

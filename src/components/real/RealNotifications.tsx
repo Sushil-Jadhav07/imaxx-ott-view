@@ -52,14 +52,14 @@ export function RealNotifications() {
         <ul className="grid gap-2">{d.items.map((n) => {
           const t = notificationTarget(n.deepLink);
           return (
-            <li key={n.id} data-testid="notification" data-read={n.read} className={`flex gap-3 rounded-xl border p-4 ${n.read ? "border-line bg-surface" : "border-amber/40 bg-amber/5"}`}>
+            <li key={n.id} data-testid="notification" data-read={n.read} className={`flex gap-3 rounded-xl border p-4 ${n.read ? "border-line bg-surface" : "border-white/15 bg-surface-2"}`}>
               {n.imageUrl && /^https?:\/\//i.test(n.imageUrl) && <img src={n.imageUrl} alt="" className="hidden size-14 shrink-0 rounded-md object-cover sm:block" />}
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2"><p className="font-medium">{n.title}</p><Badge>{NOTIFICATION_KIND[n.type] ?? n.type}</Badge>{!n.read && <Badge tone="warn">New</Badge>}</div>
+                <div className="flex flex-wrap items-center gap-2"><p className="font-medium">{n.title}</p><Badge>{NOTIFICATION_KIND[n.type] ?? n.type}</Badge>{!n.read && <Badge tone="amber">New</Badge>}</div>
                 <p className="mt-0.5 whitespace-pre-line text-sm text-muted">{n.body}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-dim">
                   <span>{fmtDateTime(n.createdAt)}</span>
-                  {t && <button type="button" onClick={() => open(n)} className="inline-flex items-center gap-1 text-amber hover:underline">{t.kind === "external" ? <>Open link <ExternalLink className="size-3" aria-hidden /></> : "Open"}</button>}
+                  {t && <button type="button" onClick={() => open(n)} className="inline-flex items-center gap-1 text-text hover:underline">{t.kind === "external" ? <>Open link <ExternalLink className="size-3" aria-hidden /></> : "Open"}</button>}
                   {!n.read && <button type="button" onClick={() => read.mutate(n.id)} className="text-muted hover:text-white hover:underline">Mark as read</button>}
                 </div>
               </div>
@@ -72,7 +72,7 @@ export function RealNotifications() {
             <Button size="sm" variant="secondary" disabled={page * PAGE >= d.total} onClick={() => setPage((p) => p + 1)}>Older</Button>
           </div>)}
       </>}
-      <p className="mt-6 text-xs text-dim">Push alerts on your phone are set up in the IMAXX TV mobile app. <Link href="/account/settings" className="text-amber underline">Notification settings</Link></p>
+      <p className="mt-6 text-xs text-dim">Push alerts on your phone are set up in the IMAXX TV mobile app. <Link href="/account/settings" className="text-text underline">Notification settings</Link></p>
     </>
   );
 }

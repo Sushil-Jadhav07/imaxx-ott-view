@@ -21,33 +21,37 @@ export function RealHelp() {
   const shown = groups.filter((g) => cat === "all" || g.category === cat);
   const contacts = supportContacts(useAppConfig().data?.support);
   return (
-    <div className="max-w-[1100px] px-4 pb-8 pt-20 sm:px-6 lg:pl-10 lg:pr-12 lg:pt-16">
-      <h1 className="text-[32px] font-bold leading-tight tracking-[-1px] sm:text-[40px]">Help centre</h1>
+    <div className="max-w-[1240px] px-4 pb-8 pt-8 sm:pt-12 sm:px-6 lg:pl-10 lg:pr-12 lg:pt-5">
+      <h1 className="text-[28px] font-bold leading-tight tracking-[-0.75px] sm:text-[32px]">Help centre</h1>
       <p className="mt-1 text-muted">Answers to common questions. If they do not help, send a request to the support team.</p>
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_22rem]">
+      <div className="mt-8">
         <section aria-labelledby="faq-h">
-          <h2 id="faq-h" className="mb-3 font-semibold">Frequently asked questions</h2>
-          <Input aria-label="Search the help centre" placeholder="Search questions" value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} className="mb-3" />
-          {groups.length > 1 || cat !== "all" ? <div className="mb-3 flex flex-wrap gap-2">{cats.map((c) => <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c} className={`h-9 rounded-full border px-3 text-sm capitalize ${cat === c ? "border-amber bg-amber/15 text-amber" : "border-line text-muted hover:text-white"}`}>{c}</button>)}</div> : null}
+          <h2 id="faq-h" className="mb-3 text-[20px] font-semibold tracking-[-0.5px]">Frequently asked questions</h2>
+          <div className="mb-5 flex flex-wrap items-center gap-3">
+          <Input aria-label="Search the help centre" placeholder="Search questions" value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} className="w-full sm:max-w-sm" />
+          {groups.length > 1 || cat !== "all" ? <div className="flex flex-wrap gap-2">{cats.map((c) => <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c} className={`h-9 rounded-full border px-3 text-sm capitalize ${cat === c ? "border-white bg-white text-black" : "border-line text-muted hover:text-white"}`}>{c}</button>)}</div> : null}
+          </div>
           {faqs.isLoading ? <Skeleton className="h-64" /> : faqs.error ? <ErrorState title="Help articles could not load" message={errMsg(accountError(faqs.error))} onRetry={() => faqs.refetch()} /> : !shown.length ? (
             <EmptyState title={q ? "No answers match your search" : "No help articles are published yet"}>{q ? "Try different words, or send a request to support." : "You can still send a request to the support team."}</EmptyState>
-          ) : shown.map((g) => (
-            <div key={g.category} className="mb-5" data-testid="faq-group">
-              <h3 className="mb-2 text-sm font-semibold capitalize text-amber">{g.category}</h3>
-              <div className="divide-y divide-line rounded-xl border border-line bg-surface">{g.items.map((f) => <FaqItem key={f.id} q={f.question} a={f.answer} />)}</div>
-            </div>
-          ))}
+          ) : (
+            <div className="gap-x-8 lg:columns-2">{shown.map((g) => (
+              <div key={g.category} className="mb-6 break-inside-avoid" data-testid="faq-group">
+                <h3 className="mb-2 text-sm font-semibold capitalize text-muted">{g.category}</h3>
+                <div className="divide-y divide-white/[0.07] rounded-xl border border-white/[0.08] bg-surface">{g.items.map((f) => <FaqItem key={f.id} q={f.question} a={f.answer} />)}</div>
+              </div>
+            ))}</div>
+          )}
         </section>
-        <aside className="grid content-start gap-4">
+        <aside className="mt-6 grid content-start gap-4 lg:grid-cols-2 lg:items-start">
           <Notice tone="info" title="Live chat is coming soon">There is no chat yet. Send a request below and the support team will reply here.</Notice>
           {contacts.length > 0 && (
-            <section className="rounded-xl border border-line bg-surface p-4" aria-label="Contact support" data-testid="support-contacts">
-              <h2 className="mb-2 flex items-center gap-2 font-semibold"><MessageCircle className="size-4 text-amber" aria-hidden />Contact support</h2>
-              <ul className="grid gap-1.5 text-sm">{contacts.map((c) => <li key={c.key}><span className="text-muted">{c.label}: </span>{c.href ? <a href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="text-amber underline">{c.value}</a> : c.value}</li>)}</ul>
+            <section className="rounded-xl border border-white/[0.08] bg-surface p-4" aria-label="Contact support" data-testid="support-contacts">
+              <h2 className="mb-2 flex items-center gap-2 font-semibold"><MessageCircle className="size-4 text-muted" aria-hidden />Contact support</h2>
+              <ul className="grid gap-1.5 text-sm">{contacts.map((c) => <li key={c.key}><span className="text-muted">{c.label}: </span>{c.href ? <a href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="text-text underline">{c.value}</a> : c.value}</li>)}</ul>
             </section>)}
         </aside>
       </div>
-      {signedIn ? <Tickets /> : <Notice tone="info" className="mt-10" title="Sign in to send a request"><Link href="/login?next=/help" className="text-amber underline">Sign in</Link> to contact support and see replies.</Notice>}
+      {signedIn ? <Tickets /> : <Notice tone="info" className="mt-10" title="Sign in to send a request"><Link href="/login?next=/help" className="text-text underline">Sign in</Link> to contact support and see replies.</Notice>}
     </div>
   );
 }
@@ -77,19 +81,19 @@ function TicketList({ onOpen }: { onOpen: (id: string) => void }) {
     if (!subject && !message) create.mutate();
   };
   return (
-    <section className="mt-12 grid gap-8 lg:grid-cols-2" aria-labelledby="tk-h">
-      <div><h2 id="tk-h" className="mb-3 flex items-center gap-2 font-semibold"><LifeBuoy className="size-4 text-amber" aria-hidden />Send a request</h2>
-        <form onSubmit={submit} className="grid gap-3 rounded-xl border border-line bg-surface p-4" noValidate>
+    <section className="mt-12 grid gap-x-8 gap-y-10 lg:grid-cols-2" aria-labelledby="tk-h">
+      <div><h2 id="tk-h" className="mb-3 flex h-9 items-center gap-2 text-[20px] font-semibold tracking-[-0.5px]"><LifeBuoy className="size-4 text-muted" aria-hidden />Send a request</h2>
+        <form onSubmit={submit} className="grid gap-3 rounded-xl border border-white/[0.08] bg-surface p-5" noValidate>
           <Field label="Topic">{(p) => <Select {...p} value={f.category} onChange={(v) => setF({ ...f, category: v as TicketCategory })} options={TICKET_CATEGORIES} />}</Field>
           <Field label="Subject" error={err.subject}>{(p) => <Input {...p} value={f.subject} maxLength={150} onChange={(e) => setF({ ...f, subject: e.target.value })} />}</Field>
           <Field label="What happened?" error={err.message}>{(p) => <Textarea {...p} rows={5} maxLength={5000} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} />}</Field>
           <Button type="submit" loading={create.isPending}>Send request</Button></form></div>
-      <div><div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-semibold">Your requests</h2>
-        <div className="flex gap-1.5">{(["all", "open", "closed"] as const).map((s) => <button key={s} aria-pressed={status === s} onClick={() => { setStatus(s); setPage(1); }} className={`h-8 rounded-full border px-3 text-xs capitalize ${status === s ? "border-amber bg-amber/15 text-amber" : "border-line text-muted hover:text-white"}`}>{s}</button>)}</div></div>
-        {list.isLoading ? <Skeleton className="h-32" /> : list.error ? <ErrorState title="Your requests could not load" message={errMsg(accountError(list.error))} onRetry={() => list.refetch()} /> : !list.data?.items.length ? <EmptyState title="No requests">Requests you send appear here with replies from the team.</EmptyState> : (
+      <div className="flex flex-col"><div className="mb-3 flex h-9 items-center justify-between gap-2"><h2 className="text-[20px] font-semibold tracking-[-0.5px]">Your requests</h2>
+        <div className="flex gap-1.5">{(["all", "open", "closed"] as const).map((s) => <button key={s} aria-pressed={status === s} onClick={() => { setStatus(s); setPage(1); }} className={`h-8 rounded-full border px-3 text-xs capitalize ${status === s ? "border-white bg-white text-black" : "border-line text-muted hover:text-white"}`}>{s}</button>)}</div></div>
+        {list.isLoading ? <Skeleton className="h-32" /> : list.error ? <ErrorState title="Your requests could not load" message={errMsg(accountError(list.error))} onRetry={() => list.refetch()} /> : !list.data?.items.length ? <EmptyState className="flex-1" title="No requests">Requests you send appear here with replies from the team.</EmptyState> : (
           <>
             <ul className="grid gap-3">{list.data.items.map((t) => (
-              <li key={t.id}><button onClick={() => onOpen(t.id)} data-testid="ticket" className="flex w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface p-3 text-left hover:border-amber/50">
+              <li key={t.id}><button onClick={() => onOpen(t.id)} data-testid="ticket" className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-surface p-4 text-left hover:border-white/30">
                 <span className="min-w-0"><span className="block truncate font-medium">#{t.number} {t.subject}</span><span className="text-xs text-dim">{categoryLabel(t.category)} · {fmtDateTime(t.lastMessageAt)}</span></span>
                 <Badge tone={TICKET_STATUS[t.status]?.tone ?? "neutral"}>{TICKET_STATUS[t.status]?.label ?? t.status}</Badge></button></li>))}</ul>
             {list.data.total > 10 && <div className="mt-3 flex items-center justify-between text-sm"><Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Newer</Button><span className="text-muted">Page {page} of {Math.ceil(list.data.total / 10)}</span><Button size="sm" variant="secondary" disabled={page * 10 >= list.data.total} onClick={() => setPage((p) => p + 1)}>Older</Button></div>}
@@ -116,7 +120,7 @@ function TicketView({ id, onBack }: { id: string; onBack: () => void }) {
             <Badge tone={TICKET_STATUS[t.status]?.tone ?? "neutral"}>{TICKET_STATUS[t.status]?.label ?? t.status}</Badge>
           </div>
           <ul className="space-y-2 p-4">{t.messages.map((m) => (
-            <li key={m.id} data-testid="ticket-message" className={`rounded-lg px-3 py-2 text-sm ${m.author === "user" ? "ml-8 bg-amber/15" : "mr-8 bg-surface-3"}`}>
+            <li key={m.id} data-testid="ticket-message" className={`rounded-lg px-3 py-2 text-sm ${m.author === "user" ? "ml-8 bg-white/12" : "mr-8 bg-surface-3"}`}>
               <span className="block text-xs text-dim">{m.author === "user" ? "You" : m.author === "staff" ? (m.staff?.name || "Support team") : "IMAXX TV"} · {fmtDateTime(m.createdAt)}</span>
               <span className="whitespace-pre-line">{m.body}</span></li>))}</ul>
           {t.status === "closed" ? <p className="border-t border-line p-4 text-sm text-muted" data-testid="ticket-closed">This request is closed. Start a new one if you still need help.</p> : (

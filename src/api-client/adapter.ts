@@ -93,13 +93,13 @@ export function toHome(h: ApiHome, genres: string[]): HomePayload {
       continue;
     }
     rows.push({
-      id: r.id, kind: ROW_KINDS[r.type] ?? "category", title: r.title ?? ROW_NAMES[r.type] ?? "More to watch", link: ROW_LINKS[r.type],
+      id: r.id, cardStyle: r.cardStyle, kind: ROW_KINDS[r.type] ?? "category", title: r.title ?? ROW_NAMES[r.type] ?? "More to watch", link: ROW_LINKS[r.type],
       items: r.type === "top10" ? cards.map((c, i) => ({ ...c, top10Rank: i + 1 })) : cards,
     });
   }
   return {
     hero, rows, genres, promos: [],
-    discover: { featureLabel: "Featured", shortcuts: [{ kind: "new", label: "New Releases", sub: "Just added", covers: [] }, { kind: "top10", label: "Top 10", sub: "Popular right now", covers: [] }] },
+    discover: { featureLabel: "Featured", shortcuts: [{ kind: "new", label: "New Releases", sub: "Just added", covers: [] }, { kind: "top10", label: "Top 10", sub: "Chosen by IMAXX TV", covers: [] }] },
   };
 }
 

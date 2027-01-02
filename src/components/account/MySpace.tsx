@@ -95,9 +95,9 @@ export function MySpace() {
   const first = (real?.name ?? me.user.name ?? "").split(" ")[0] || "there";
   const contact = real ? real.email ?? real.phone : me.user.email;
   return (
-    <div className="pb-12 pt-20 lg:pt-16">
+    <div className="pb-12 pt-8 sm:pt-12 lg:pt-5">
       <div className={WRAP}>
-        <h1 className="text-[32px] font-bold leading-tight tracking-[-1px] sm:text-[40px]">Hello, {first}</h1>
+        <h1 className="text-[28px] font-bold leading-tight tracking-[-0.75px] sm:text-[32px]">Hello, {first}</h1>
         <p className="mt-1 text-[15px] text-muted">Signed in as {contact}. Active profile: {profile?.name ?? "none"}.</p>
         <Profiles />
       </div>

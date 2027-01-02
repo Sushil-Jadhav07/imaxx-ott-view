@@ -108,7 +108,7 @@ export function HomeHero({ banners }: { banners: HomePayload["hero"] }) {
           </div>
           <p className="mt-3 line-clamp-3 min-h-[4.5rem] max-w-[34rem] text-[15px] leading-6 text-white/80">{b.subtitle}</p>
           <div className="mt-5 flex items-center gap-3">
-            <Link href={playHref} aria-label={t ? `${resume ? "Resume" : "Play"} ${t.name}` : b.ctaLabel} data-testid="hero-play" className="grid size-14 shrink-0 place-items-center rounded-full bg-amber text-[#14110b] transition duration-150 hover:scale-105 hover:bg-[#f2d584] active:scale-95"><Play className="size-6 translate-x-px fill-current" aria-hidden /></Link>
+            <Link href={playHref} aria-label={t ? `${resume ? "Resume" : "Play"} ${t.name}` : b.ctaLabel} data-testid="hero-play" className="grid size-14 shrink-0 place-items-center rounded-full bg-amber text-black transition duration-150 hover:scale-105 hover:bg-[#f2d584] active:scale-95"><Play className="size-6 translate-x-px fill-current" aria-hidden /></Link>
             {t && <Link href={more} data-testid="hero-more" className="inline-flex h-14 items-center gap-2 rounded-full border border-white/35 bg-black/35 px-6 text-[15px] font-semibold text-white backdrop-blur transition-colors duration-150 hover:bg-white/15"><Info className="size-5" aria-hidden />See more</Link>}
           </div>
         </div>

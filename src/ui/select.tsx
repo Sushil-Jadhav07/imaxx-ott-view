@@ -88,21 +88,21 @@ export function Select({ value, onChange, options, id, prefix, placeholder = "Se
 
   const label = selected >= 0 ? items[selected].label : placeholder;
   return (
-    <div ref={root} className={cn("relative min-w-0", variant === "filter" && "sm:w-auto sm:min-w-[11rem]", className)}>
+    <div ref={root} className={cn("relative min-w-0", variant === "filter" && "sm:w-auto sm:min-w-[10rem]", className)}>
       <button ref={trigger} id={id} type="button" role="combobox" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
         aria-activedescendant={open && active >= 0 ? `${uid}-o${active}` : undefined}
         onClick={() => (open ? close() : openMenu())} onKeyDown={onKey}
         {...aria}
         className={cn(
           "flex w-full min-w-0 items-center gap-1.5 border border-line text-left text-sm text-text transition-colors",
-          "hover:border-amber/50 focus-visible:border-amber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/25",
+          "hover:border-white/30 focus-visible:border-amber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/25",
           "disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-bad",
-          variant === "filter" ? "h-11 rounded-lg bg-surface px-3" : variant === "compact" ? "h-9 rounded-md bg-surface-2 px-2.5" : "h-10 rounded-md bg-surface-2 px-3",
-          open && "border-amber",
+          variant === "filter" ? "h-10 rounded-full border-white/20 bg-transparent px-4 hover:bg-white/[0.06]" : variant === "compact" ? "h-9 rounded-md bg-surface-2 px-2.5" : "h-10 rounded-md bg-surface-2 px-3",
+          open && "border-white/70",
         )}>
         {prefix && <span className="shrink-0 text-muted">{prefix}:</span>}
         <span className={cn("min-w-0 flex-1 truncate", variant === "filter" && "font-medium", selected < 0 && "text-dim")}>{label}</span>
-        <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted transition-transform duration-150", open && "rotate-180 text-amber")} />
+        <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted transition-transform duration-150", open && "rotate-180 text-white")} />
       </button>
       {open && pos && host && createPortal(
         <div ref={panel} id={listId} role="listbox" tabIndex={-1} aria-label={aria["aria-label"] ?? prefix} onMouseDown={(e) => e.preventDefault()} style={pos}
@@ -110,7 +110,7 @@ export function Select({ value, onChange, options, id, prefix, placeholder = "Se
           {items.map((o, i) => (
             <div key={o.value} id={`${uid}-o${i}`} role="option" aria-selected={i === selected} aria-disabled={o.disabled || undefined}
               onMouseMove={() => active !== i && !o.disabled && setActive(i)} onClick={() => choose(i)}
-              className={cn("flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm", i === active && "bg-amber/12", i === selected ? "font-semibold text-amber" : "text-text/90", o.disabled && "cursor-not-allowed opacity-40")}>
+              className={cn("flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm", i === active && "bg-white/10", i === selected ? "font-semibold text-white" : "text-text/90", o.disabled && "cursor-not-allowed opacity-40")}>
               <span className="min-w-0 flex-1 truncate">{o.label}</span>
               {i === selected && <Check aria-hidden className="size-4 shrink-0" />}
             </div>

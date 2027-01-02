@@ -55,11 +55,11 @@ export function BellLink({ unread: demoUnread, className = "" }: { unread: numbe
   );
 }
 
-/** Top right, floating: the bell with its count, or Log in and Sign up. */
+/** Top right, in the page heading row: the bell with its count, or Log in and Sign up. It scrolls away with the page, so it never floats over content. */
 export function TopActions() {
   const { me, signedIn, loading } = useMe();
   return (
-    <div className="fixed right-6 top-5 z-40 hidden items-center gap-2 lg:flex xl:right-10">
+    <div className="absolute right-6 top-5 z-40 hidden items-center gap-2 lg:flex xl:right-10">
       {signedIn ? <BellLink unread={me?.unreadNotifications ?? 0} className="bg-black/45 backdrop-blur-md" /> : !loading && (
         <>
           <Link href="/login" className={buttonClass("ghost", "md", "bg-black/45 backdrop-blur-md")}>Log in</Link>
@@ -166,7 +166,7 @@ export function QuickLinks({ className = "" }: { className?: string }) {
   return (
     <nav aria-label="Browse shortcuts" className={`lg:hidden ${className}`}>
       <ul className="scrollbar-none flex gap-2 overflow-x-auto">
-        {items.map((n) => <li key={n.href} className="shrink-0"><Link href={n.href} className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-white/6 px-4 text-sm font-medium transition-colors duration-150 hover:border-amber hover:text-amber"><n.icon className="size-4" aria-hidden />{hindi ? n.hi : n.label}</Link></li>)}
+        {items.map((n) => <li key={n.href} className="shrink-0"><Link href={n.href} className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-white/6 px-4 text-sm font-medium transition-colors duration-150 hover:border-white/60 hover:text-white"><n.icon className="size-4" aria-hidden />{hindi ? n.hi : n.label}</Link></li>)}
       </ul>
     </nav>
   );

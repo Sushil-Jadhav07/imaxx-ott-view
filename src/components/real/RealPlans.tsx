@@ -43,7 +43,7 @@ export function RealPlans({ embedded = false }: { embedded?: boolean }) {
   const shown = all.filter((p) => p.period === period);
   const here = embedded ? "/account/plans" : `/plans${next ? `?next=${encodeURIComponent(next)}` : ""}`;
 
-  const yesNo = (v: boolean) => v ? <Check className="mx-auto size-4 text-amber" aria-label="Included" /> : <Minus className="mx-auto size-4 text-dim" aria-label="Not included" />;
+  const yesNo = (v: boolean) => v ? <Check className="mx-auto size-4 text-white" aria-label="Included" /> : <Minus className="mx-auto size-4 text-dim" aria-label="Not included" />;
   const rows: [string, (p: PlanView) => React.ReactNode][] = [
     ["Screens at the same time", (p) => p.screens], ["Highest quality", (p) => p.quality],
     ["Offline downloads", (p) => p.downloads ? <span title={`Up to ${p.maxDownloads} at a time`}>{p.maxDownloads > 0 ? `Up to ${p.maxDownloads}` : yesNo(true)}</span> : yesNo(false)],
@@ -63,11 +63,11 @@ export function RealPlans({ embedded = false }: { embedded?: boolean }) {
   };
 
   return body(<>
-    {ent.error && signedIn && <Notice tone="warn" className="mb-6 max-w-4xl" title="Your current plan could not load">{errMsg(ent.error)} <button type="button" className="ml-1 text-amber underline" onClick={() => ent.refetch()}>Try again</button></Notice>}
+    {ent.error && signedIn && <Notice tone="warn" className="mx-auto mb-6 max-w-4xl" title="Your current plan could not load">{errMsg(ent.error)} <button type="button" className="ml-1 text-text underline" onClick={() => ent.refetch()}>Try again</button></Notice>}
     {current && (
-      <section aria-label="Your current plan" className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-amber/40 bg-amber/8 p-4 sm:p-5">
+      <section aria-label="Your current plan" className="mx-auto mb-8 flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-white/15 bg-surface-2 p-4 sm:p-5">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-amber">Your plan</p>
+          <p className="text-xs font-semibold text-muted">Your plan</p>
           <p className="font-display text-3xl tracking-wide">{current.view.name} {periodInfo(current.view.period).label.toLowerCase()}</p>
           <p className="text-sm text-text/80">
             {current.endsAt ? `${current.autoRenew ? "Renews" : "Ends"} ${fmtDate(current.endsAt)}` : "No end date"} · AutoPay {current.autoRenew ? "on" : "off"}
@@ -78,11 +78,11 @@ export function RealPlans({ embedded = false }: { embedded?: boolean }) {
       </section>
     )}
 
-    {periods.length > 1 && <PillTabs label="Billing period" value={period} onChange={setPicked} items={periods.map((p) => ({ key: p.key, label: p.label }))} />}
+    {periods.length > 1 && <div className="flex justify-center"><PillTabs label="Billing period" value={period} onChange={setPicked} items={periods.map((p) => ({ key: p.key, label: p.label }))} /></div>}
 
-    <div className={`${periods.length > 1 ? "mt-6" : ""} grid max-w-4xl gap-5 md:grid-cols-2`} data-testid="plan-list">
+    <div className={`${periods.length > 1 ? "mt-6" : ""} flex flex-wrap justify-center gap-5`} data-testid="plan-list">
       {shown.map((p, i) => (
-        <section key={p.id} aria-labelledby={`plan-${p.id}`} className={`relative flex flex-col rounded-2xl border p-6 ${current?.view.id === p.id ? "border-amber/60 bg-gradient-to-b from-amber/10 to-surface" : "border-line bg-surface"}`}>
+        <section key={p.id} aria-labelledby={`plan-${p.id}`} className={`relative flex w-full max-w-[440px] flex-col rounded-2xl border p-6 sm:w-[400px] ${current?.view.id === p.id ? "border-white/30 bg-surface-2" : "border-white/[0.08] bg-surface"}`}>
           {current?.view.id === p.id && <Badge tone="amber" className="absolute right-4 top-4">Your plan</Badge>}
           <h2 id={`plan-${p.id}`} className="text-xl font-semibold">{p.name}</h2>
           {p.description && <p className="mt-1 text-sm text-muted">{p.description}</p>}
@@ -92,14 +92,14 @@ export function RealPlans({ embedded = false }: { embedded?: boolean }) {
             {p.was !== undefined && <Badge tone="ok">Save {rupees(p.was - p.price)}</Badge>}
           </p>
           <ul className="mt-5 grid gap-2.5 text-sm">
-            {[`${p.screens} screen${p.screens === 1 ? "" : "s"} at the same time`, `Up to ${p.quality}`, p.downloads ? (p.maxDownloads > 0 ? `Downloads, up to ${p.maxDownloads} titles` : "Offline downloads") : "No offline downloads", p.ads ? "Includes ads" : "Ad-free", ...p.features].map((f) => <li key={f} className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-amber" aria-hidden />{f}</li>)}
+            {[`${p.screens} screen${p.screens === 1 ? "" : "s"} at the same time`, `Up to ${p.quality}`, p.downloads ? (p.maxDownloads > 0 ? `Downloads, up to ${p.maxDownloads} titles` : "Offline downloads") : "No offline downloads", p.ads ? "Includes ads" : "Ad-free", ...p.features].map((f) => <li key={f} className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />{f}</li>)}
           </ul>
           <div className="mt-auto pt-7">{action(p)}</div>
         </section>
       ))}
     </div>
 
-    <section aria-labelledby="cmp-h" className="mt-10 max-w-4xl">
+    <section aria-labelledby="cmp-h" className={`mx-auto mt-12 w-full ${shown.length <= 2 ? "max-w-[620px]" : "max-w-4xl"}`}>
       <h2 id="cmp-h" className="mb-3 text-[20px] font-semibold tracking-[-0.5px]">Compare plans</h2>
       <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full text-sm">
@@ -108,6 +108,6 @@ export function RealPlans({ embedded = false }: { embedded?: boolean }) {
         </table>
       </div>
     </section>
-    <p className="mt-8 max-w-4xl text-sm text-dim">Looking for a single title? Open it and choose Rent or Buy. {signedIn && <Link href="/account/billing" className="text-amber underline-offset-2 hover:underline">Billing and AutoPay</Link>}{!signedIn && <Link href={`/login?next=${encodeURIComponent(here)}`} className="text-amber underline-offset-2 hover:underline">Sign in</Link>}</p>
+    <p className="mx-auto mt-8 max-w-4xl text-center text-sm text-dim">Looking for a single title? Open it and choose Rent or Buy. {signedIn && <Link href="/account/billing" className="text-text underline-offset-2 hover:underline">Billing and AutoPay</Link>}{!signedIn && <Link href={`/login?next=${encodeURIComponent(here)}`} className="text-text underline-offset-2 hover:underline">Sign in</Link>}</p>
   </>);
 }

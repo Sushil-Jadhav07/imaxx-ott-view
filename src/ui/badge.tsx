@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "./cn";
 
 const tones = {
-  neutral: "bg-white/8 text-muted border-line", amber: "bg-amber/15 text-amber border-amber/35", ok: "bg-ok/12 text-ok border-ok/30",
+  neutral: "bg-white/8 text-muted border-line", amber: "bg-white/12 text-white border-white/25", ok: "bg-ok/12 text-ok border-ok/30",
   warn: "bg-warn/12 text-warn border-warn/30", bad: "bg-bad/12 text-bad border-bad/30", info: "bg-info/12 text-info border-info/30",
 } as const;
 export type Tone = keyof typeof tones;

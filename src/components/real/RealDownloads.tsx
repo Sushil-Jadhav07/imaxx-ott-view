@@ -29,8 +29,8 @@ function Inner() {
   });
   const items = q.data ?? [];
   return (
-    <div className="max-w-[1100px] px-4 pb-8 pt-20 sm:px-6 lg:pl-10 lg:pr-12 lg:pt-16">
-      <h1 className="text-[32px] font-bold leading-tight tracking-[-1px] sm:text-[40px]">Downloads</h1>
+    <div className="max-w-[1100px] px-4 pb-8 pt-8 sm:pt-12 sm:px-6 lg:pl-10 lg:pr-12 lg:pt-5">
+      <h1 className="text-[28px] font-bold leading-tight tracking-[-0.75px] sm:text-[32px]">Downloads</h1>
       <Notice tone="info" className="mt-3" title="Offline playback is in the mobile app">A browser cannot keep protected video offline. Downloads are saved by the IMAXX TV mobile app. This page lists the downloads on your account, on all your devices, and lets you renew or delete them to free a slot.</Notice>
       <div className="mt-8">
         {q.isLoading ? <Skeleton className="h-40" /> : q.error ? <ErrorState title="Your downloads could not load" message={errMsg(liveError(q.error))} onRetry={() => q.refetch()} />

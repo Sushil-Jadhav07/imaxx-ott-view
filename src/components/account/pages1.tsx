@@ -60,7 +60,7 @@ export function SettingsPage() {
   return (
     <>
       <PageHead title="Settings" sub="Profile details, language and notification choices." />
-      <div className="grid max-w-5xl gap-4 xl:grid-cols-2 xl:items-start xl:[&>:not(section)]:col-span-2">
+      <div className="grid max-w-[840px] gap-4">
         <Card title="Profile details">
           <div className="grid gap-4">
             <Field label="Name">{(p) => <Input {...p} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
@@ -133,7 +133,7 @@ export function NotificationsPage() {
       <PageHead title="Notifications" sub="Reminders, renewal and payment alerts, rewards and support replies." />
       {q.isLoading ? <Skeleton className="h-40" /> : q.error ? <ErrorState message={errMsg(q.error)} onRetry={() => q.refetch()} /> : !q.data!.items.length ? <EmptyState title="All caught up">Reminders and alerts will appear here.</EmptyState> : (
         <ul className="grid gap-2">{q.data!.items.map((n) => (
-          <li key={n.id} className={`rounded-xl border p-4 ${n.read ? "border-line bg-surface" : "border-amber/40 bg-amber/5"}`}><div className="flex flex-wrap items-center gap-2"><p className="font-medium">{n.title}</p><Badge tone={n.kind === "failure" ? "bad" : "neutral"}>{n.kind}</Badge>{n.simulated && <Badge tone="warn">Simulated WhatsApp</Badge>}</div><p className="text-sm text-muted">{n.body}</p><p className="mt-1 text-xs text-dim">{fmtDateTime(n.createdAt)}</p></li>))}</ul>
+          <li key={n.id} className={`rounded-xl border p-4 ${n.read ? "border-line bg-surface" : "border-white/15 bg-surface-2"}`}><div className="flex flex-wrap items-center gap-2"><p className="font-medium">{n.title}</p><Badge tone={n.kind === "failure" ? "bad" : "neutral"}>{n.kind}</Badge>{n.simulated && <Badge tone="warn">Simulated WhatsApp</Badge>}</div><p className="text-sm text-muted">{n.body}</p><p className="mt-1 text-xs text-dim">{fmtDateTime(n.createdAt)}</p></li>))}</ul>
       )}
     </>
   );

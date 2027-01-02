@@ -59,9 +59,9 @@ function DemoAuthFlow({ mode }: { mode: Mode }) {
         </>
       )}
       <p className="text-center text-sm text-muted">
-        {mode === "login" && <>New here? <Link href={`/signup?next=${encodeURIComponent(next)}`} className="text-amber hover:underline">Create an account</Link> · <Link href="/recover" className="text-amber hover:underline">Forgot password?</Link></>}
-        {mode === "signup" && <>Already a member? <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-amber hover:underline">Log in</Link></>}
-        {mode === "recover" && <Link href="/login" className="text-amber hover:underline">Back to log in</Link>}
+        {mode === "login" && <>New here? <Link href={`/signup?next=${encodeURIComponent(next)}`} className="text-text hover:underline">Create an account</Link> · <Link href="/recover" className="text-text hover:underline">Forgot password?</Link></>}
+        {mode === "signup" && <>Already a member? <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-text hover:underline">Log in</Link></>}
+        {mode === "recover" && <Link href="/login" className="text-text hover:underline">Back to log in</Link>}
       </p>
       {mode === "login" && <DemoLogins />}
     </Shell>
@@ -132,8 +132,8 @@ function ResetStep({ challengeId, onDone }: { challengeId: string; onDone: () =>
 
 function DemoLogins() {
   return (
-    <section aria-labelledby="demo-logins" className="rounded-xl border border-amber/30 bg-amber/5 p-4">
-      <h2 id="demo-logins" className="text-sm font-semibold text-amber">Demo sign-ins (password: demo1234)</h2>
+    <section aria-labelledby="demo-logins" className="rounded-xl border border-white/15 bg-surface-2 p-4">
+      <h2 id="demo-logins" className="text-sm font-semibold text-muted">Demo sign-ins (password: demo1234)</h2>
       <ul className="mt-2 grid gap-1.5">
         {DEMO_LOGINS.map(([email, note]) => (
           <li key={email}><button type="button" onClick={() => (window as any).__fillLogin?.(email)} className="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-white/8"><span className="font-mono text-[13px]">{email}</span><span className="block text-xs text-muted">{note}</span></button></li>

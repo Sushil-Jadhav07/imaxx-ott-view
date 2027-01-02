@@ -5,7 +5,7 @@ import Link from "next/link";
 import { fmtDate } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
 import { RemindButton } from "../TitleCard";
-import { ghostBtn, goldBtn, HOME_SECTION, HRail, PosterTile, RankTile, SafeImg, SectionHead, WideTile, WRAP } from "./parts";
+import { goldBtn, HOME_SECTION, HRail, RankTile, SafeImg, SectionHead, Shelf, WideTile, WRAP } from "./parts";
 
 type Promo = HomePayload["promos"][number];
 
@@ -36,18 +36,18 @@ export function ComingSoonRow({ id, title, items, link }: { id: string; title: s
     <HRail id={id} title={title} link={link} variant="wide" count={list.length}>
       {list.map((c) => (
         <li key={c.id}>
-          <article className="group overflow-hidden rounded-xl border border-line bg-surface transition hover:border-amber/60">
+          <article className="group overflow-hidden rounded-xl border border-line bg-surface transition hover:border-white/30">
             <Link href={`/title/${c.id}`} aria-label={`${c.name}, coming soon`} className="relative block aspect-video overflow-hidden bg-surface-2">
-              <SafeImg src={c.backdrop || c.poster} className="size-full transition duration-500 group-hover:scale-[1.04]" />
+              <SafeImg src={c.thumbnail || c.backdrop || c.poster} className="size-full transition duration-500 group-hover:scale-[1.04]" />
               <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-transparent" />
               {c.tagline && <span className="absolute inset-x-0 bottom-0 line-clamp-1 px-4 pb-2.5 text-[13px] text-text/80">{c.tagline}</span>}
             </Link>
-            <div className="flex items-center justify-between gap-3 p-4">
+            <div className="grid gap-3 p-4">
               <div className="min-w-0">
-                <h3 className="truncate text-base font-semibold"><Link href={`/title/${c.id}`} className="hover:text-amber">{c.name}</Link></h3>
-                <p className="text-[13px] text-dim">{c.releaseDate ? <>Coming <time dateTime={c.releaseDate}>{fmtDate(c.releaseDate)}</time></> : "Date to be announced"}</p>
+                <h3 className="line-clamp-2 text-base font-semibold leading-snug"><Link href={`/title/${c.id}`} className="hover:text-white">{c.name}</Link></h3>
+                <p className="mt-0.5 text-[13px] text-dim">{c.releaseDate ? <>Coming <time dateTime={c.releaseDate}>{fmtDate(c.releaseDate)}</time></> : "Date to be announced"}</p>
               </div>
-              <RemindButton card={c} variant="solid" next="/" />
+              <div><RemindButton card={c} variant="solid" next="/" /></div>
             </div>
           </article>
         </li>
@@ -59,12 +59,15 @@ export function ComingSoonRow({ id, title, items, link }: { id: string; title: s
 /** One admin-arranged row from the real catalogue, drawn with the rail that fits its kind. */
 export function RowRail({ row }: { row: HomePayload["rows"][number] }) {
   if (row.kind === "upcoming") return <ComingSoonRow id={row.id} title={row.title} items={row.items} link={row.link} />;
-  const top = row.kind === "top10";
-  return (
-    <HRail id={row.id} title={row.title} link={row.link} variant={top ? "top" : row.kind === "continue" ? "wide" : ""} count={row.items.length}>
-      {row.items.map((c, i) => (top ? <RankTile key={c.id} card={c} rank={c.top10Rank ?? i + 1} /> : row.kind === "continue" ? <WideTile key={c.id} card={c} /> : <PosterTile key={c.id} card={c} />))}
-    </HRail>
-  );
+  if (row.kind === "top10" || row.kind === "continue") {
+    const top = row.kind === "top10";
+    return (
+      <HRail id={row.id} title={row.title} link={row.link} variant={top ? "top" : "wide"} count={row.items.length}>
+        {row.items.map((c, i) => (top ? <RankTile key={c.id} card={c} rank={c.top10Rank ?? i + 1} /> : <WideTile key={c.id} card={c} />))}
+      </HRail>
+    );
+  }
+  return <Shelf id={row.id} title={row.title} link={row.link} items={row.items} cardStyle={row.cardStyle} />;
 }
 
 const GENRE_ART: Record<string, string> = { Thriller: "genre-thriller", Family: "genre-family", Drama: "genre-drama", Comedy: "genre-comedy" };
@@ -79,7 +82,7 @@ export function GenreTiles({ available }: { available: string[] }) {
       <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
         {tiles.map((g) => (
           <li key={g}>
-            <Link href={`/browse?genre=${encodeURIComponent(g)}`} className="group relative isolate flex aspect-[16/10] items-end overflow-hidden rounded-xl border border-line bg-surface transition hover:border-amber/70">
+            <Link href={`/browse?genre=${encodeURIComponent(g)}`} className="group relative isolate flex aspect-[16/10] items-end overflow-hidden rounded-xl border border-line bg-surface transition hover:border-white/30">
               <img src={`/imaxx/genres/${GENRE_ART[g]}.webp`} alt="" loading="lazy" className="absolute inset-0 -z-10 size-full object-cover object-[70%_center] transition duration-700 group-hover:scale-[1.05]" />
               <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-bg/90 via-bg/10 to-transparent" />
               <span className="p-3 text-xl font-semibold tracking-[-0.5px] sm:p-4 sm:text-2xl">{g}</span>

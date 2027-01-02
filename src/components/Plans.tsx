@@ -45,7 +45,7 @@ export function PlansView({ embedded = false }: { embedded?: boolean }) {
   // How much cheaper the yearly price is than twelve monthly payments, from the real plan prices.
   const saving = (() => { const m = all.find((p) => p.tier === 2 && p.period === "monthly"); const y = all.find((p) => p.tier === 2 && p.period === "yearly"); return m && y ? Math.round((1 - y.price / (m.price * 12)) * 100) : 0; })();
 
-  const yesNo = (v: boolean) => v ? <Check className="mx-auto size-4 text-amber" aria-label="Included" /> : <Minus className="mx-auto size-4 text-dim" aria-label="Not included" />;
+  const yesNo = (v: boolean) => v ? <Check className="mx-auto size-4 text-white" aria-label="Included" /> : <Minus className="mx-auto size-4 text-dim" aria-label="Not included" />;
   const rows: [string, (p: Plan) => React.ReactNode][] = [
     ["Screens at the same time", (p) => p.screens], ["Highest quality", (p) => p.maxQuality], ["Registered devices", (p) => p.devices],
     ["Offline downloads", (p) => yesNo(p.downloads)], ["Free trial", (p) => (p.trialDays ? `${p.trialDays} days` : yesNo(false))],
@@ -54,9 +54,9 @@ export function PlansView({ embedded = false }: { embedded?: boolean }) {
 
   return body(<>
     {sub && cur && (
-      <section aria-label="Your current plan" className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-amber/40 bg-amber/8 p-4 sm:p-5">
+      <section aria-label="Your current plan" className="mx-auto mb-8 max-w-4xl flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-white/15 bg-surface-2 p-4 sm:p-5">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-amber">Your plan</p>
+          <p className="text-xs font-semibold text-muted">Your plan</p>
           <p className="font-display text-3xl tracking-wide">{cur.name} {cur.period}</p>
           <p className="text-sm text-text/80">{sub.status === "trialing" ? "Free trial until" : "Renews"} {fmtDate(sub.renewsAt)} · AutoPay {sub.mandate.status}{pending ? ` · moves to ${pending.name} ${pending.period} at renewal` : ""}</p>
         </div>
@@ -64,19 +64,19 @@ export function PlansView({ embedded = false }: { embedded?: boolean }) {
       </section>
     )}
 
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
       <PillTabs label="Billing period" value={period} onChange={setPicked} items={PERIODS.map((p) => ({ key: p.key, label: p.label }))} />
-      {saving > 0 && <p className="text-sm text-muted">{period === "yearly" ? <>You save about <strong className="text-amber">{saving}%</strong> on Premium compared with paying monthly.</> : <>Yearly Premium saves about {saving}%.</>}</p>}
+      {saving > 0 && <p className="text-sm text-muted">{period === "yearly" ? <>You save about <strong className="text-text">{saving}%</strong> on Premium compared with paying monthly.</> : <>Yearly Premium saves about {saving}%.</>}</p>}
     </div>
 
-    <div className="mt-6 grid max-w-4xl gap-5 md:grid-cols-2">
+    <div className="mt-6 flex flex-wrap justify-center gap-5">
       {tiers.map((p) => {
         const isCur = cur?.id === p.id; const rel = cur ? (p.tier > cur.tier || (p.tier === cur.tier && p.price > cur.price) ? "upgrade" : "downgrade") : "new";
         const href = `/checkout?kind=plan&target=${p.id}${next ? `&next=${encodeURIComponent(next)}` : ""}`;
         const here = embedded ? "/account/plans" : `/plans${next ? `?next=${next}` : ""}`;
         const price = p.introPrice ?? p.price; const perMonth = Math.round(p.price / per.months);
         return (
-          <section key={p.id} aria-labelledby={`plan-${p.id}`} className={`relative flex flex-col rounded-2xl border p-6 ${p.tier === 2 ? "border-amber/60 bg-gradient-to-b from-amber/10 to-surface" : "border-line bg-surface"}`}>
+          <section key={p.id} aria-labelledby={`plan-${p.id}`} className={`relative flex w-full max-w-[440px] flex-col rounded-2xl border p-6 sm:w-[400px] ${p.tier === 2 ? "border-white/30 bg-surface-2" : "border-white/[0.08] bg-surface"}`}>
             {p.tier === 2 && <Badge tone="amber" className="absolute right-4 top-4">Most popular</Badge>}
             <h2 id={`plan-${p.id}`} className="text-xl font-semibold">{p.name}</h2>
             <p className="mt-3 flex items-baseline gap-2"><span className="font-display text-6xl leading-none">{money(price)}</span><span className="text-muted">/ {per.per}</span></p>
@@ -85,7 +85,7 @@ export function PlansView({ embedded = false }: { embedded?: boolean }) {
               {p.trialDays > 0 && <Badge tone="info">{p.trialDays}-day free trial</Badge>}
               {per.months > 1 && <span>About {money(perMonth)} a month</span>}
             </p>
-            <ul className="mt-5 grid gap-2.5 text-sm">{p.features.map((f) => <li key={f} className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-amber" aria-hidden />{f}</li>)}</ul>
+            <ul className="mt-5 grid gap-2.5 text-sm">{p.features.map((f) => <li key={f} className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />{f}</li>)}</ul>
             <div className="mt-auto pt-7">
               {isCur ? <span className={buttonClass("secondary", "lg", "pointer-events-none w-full opacity-70")}>Current plan</span>
                 : !signedIn ? <Link href={`/login?next=${encodeURIComponent(here)}`} className={buttonClass("primary", "lg", "w-full")}>Log in to subscribe</Link>
@@ -97,17 +97,17 @@ export function PlansView({ embedded = false }: { embedded?: boolean }) {
       })}
     </div>
 
-    <section aria-labelledby="cmp-h" className="mt-10 max-w-4xl">
+    <section aria-labelledby="cmp-h" className={`mx-auto mt-12 w-full ${tiers.length <= 2 ? "max-w-[620px]" : "max-w-4xl"}`}>
       <h2 id="cmp-h" className="mb-3 text-[20px] font-semibold tracking-[-0.5px]">Compare plans</h2>
       <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full text-sm">
-          <thead><tr className="border-b border-line text-left"><th scope="col" className="p-3 font-medium text-muted sm:p-4"><span className="sr-only">Feature</span></th>{tiers.map((p) => <th key={p.id} scope="col" className={`p-3 text-center font-semibold sm:p-4 ${p.tier === 2 ? "text-amber" : ""}`}>{p.name}{cur?.id === p.id && <span className="ml-1 text-xs font-medium text-muted sm:ml-2">(yours)</span>}</th>)}</tr></thead>
+          <thead><tr className="border-b border-line text-left"><th scope="col" className="p-3 font-medium text-muted sm:p-4"><span className="sr-only">Feature</span></th>{tiers.map((p) => <th key={p.id} scope="col" className={`p-3 text-center font-semibold sm:p-4 ${p.tier === 2 ? "text-white" : ""}`}>{p.name}{cur?.id === p.id && <span className="ml-1 text-xs font-medium text-muted sm:ml-2">(yours)</span>}</th>)}</tr></thead>
           <tbody>{rows.map(([label, cell]) => <tr key={label} className="border-b border-line-soft last:border-0"><th scope="row" className="p-3 text-left sm:p-4 font-normal text-text/85">{label}</th>{tiers.map((p) => <td key={p.id} className="p-3 text-center sm:p-4 font-medium">{cell(p)}</td>)}</tr>)}</tbody>
         </table>
       </div>
     </section>
 
     <ConfirmDialog open={!!down} onClose={() => setDown(null)} title="Downgrade at renewal?" description={`You keep your current plan until ${fmtDate(sub?.renewsAt)}, then move to ${down?.name} ${down?.period}. No payment is taken now.`} confirmLabel="Schedule downgrade" onConfirm={() => downgrade.mutateAsync(down!.id)} />
-    <p className="mt-8 max-w-4xl text-sm text-dim">Looking for a single title? Open it and choose Rent or Buy. <Link href="/account/billing" className="text-amber underline-offset-2 hover:underline">Billing and AutoPay</Link></p>
+    <p className="mx-auto mt-8 max-w-4xl text-center text-sm text-dim">Looking for a single title? Open it and choose Rent or Buy. <Link href="/account/billing" className="text-text underline-offset-2 hover:underline">Billing and AutoPay</Link></p>
   </>);
 }

@@ -366,33 +366,33 @@ function SettingsMenu(p: {
   const row = "flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50";
   const have = new Set(p.sorted.map((r) => r.label));
   return (
-    <div role="menu" className="absolute bottom-14 right-0 z-30 max-h-[60dvh] w-72 overflow-y-auto rounded-xl border border-white/15 bg-[#0b1522]/95 p-2 text-white shadow-pop backdrop-blur" onClick={(e) => e.stopPropagation()}>
+    <div role="menu" className="absolute bottom-14 right-0 z-30 max-h-[60dvh] w-72 overflow-y-auto rounded-xl border border-white/15 bg-surface-2/95 p-2 text-white shadow-pop backdrop-blur" onClick={(e) => e.stopPropagation()}>
       {p.menu === "quality" && (
         <>
           <p className="px-3 py-1 text-xs text-white/50">Video quality</p>
-          {!p.offline && <button role="menuitemradio" aria-checked={p.quality === "auto"} className={row} onClick={() => p.chooseQuality("auto")}><span>Auto <span className="text-white/50">({p.active})</span></span>{p.quality === "auto" && <Check className="size-4 text-amber" />}</button>}
+          {!p.offline && <button role="menuitemradio" aria-checked={p.quality === "auto"} className={row} onClick={() => p.chooseQuality("auto")}><span>Auto <span className="text-white/50">({p.active})</span></span>{p.quality === "auto" && <Check className="size-4 text-muted" />}</button>}
           {[...QUALITIES].reverse().map((q) => {
             const available = have.has(q);
             const planLocked = !available && QRANK[q] > QRANK[p.maxQ];
             if (!available && !planLocked) return null; // never list a quality the video does not have
             return (
               <button key={q} role="menuitemradio" aria-checked={p.quality === q} disabled={!available || p.offline} className={row} onClick={() => p.chooseQuality(q)}>
-                <span>{q}{!available && <span className="ml-2 text-xs text-white/45">Needs a higher plan</span>}</span>{p.quality === q && <Check className="size-4 text-amber" />}
+                <span>{q}{!available && <span className="ml-2 text-xs text-white/45">Needs a higher plan</span>}</span>{p.quality === q && <Check className="size-4 text-muted" />}
               </button>
             );
           })}
           <div className="my-1 border-t border-white/10" />
-          <p className="flex items-start gap-2 px-3 py-2 text-xs text-white/60"><Zap className="mt-0.5 size-3.5 shrink-0 text-amber" aria-hidden /><span>Data saver is <strong>{p.dataSaver ? "on" : "off"}</strong>{p.dataSaver ? ": Auto starts at the lowest quality." : ". Turn it on in Account > Settings."}</span></p>
+          <p className="flex items-start gap-2 px-3 py-2 text-xs text-white/60"><Zap className="mt-0.5 size-3.5 shrink-0 text-muted" aria-hidden /><span>Data saver is <strong>{p.dataSaver ? "on" : "off"}</strong>{p.dataSaver ? ": Auto starts at the lowest quality." : ". Turn it on in Account > Settings."}</span></p>
           <button role="menuitemcheckbox" aria-checked={p.autoNext} className={row} onClick={() => p.setAutoNext(!p.autoNext)}><span>Autoplay next episode</span><span className={p.autoNext ? "text-amber" : "text-white/40"}>{p.autoNext ? "On" : "Off"}</span></button>
           <p className="flex items-start gap-2 px-3 py-1.5 text-[11px] text-white/45"><Smartphone className="mt-0.5 size-3 shrink-0" aria-hidden />{p.hls ? "" : "Demo stream: unprotected sample clip, no DRM. "}Casting {p.castOk ? "is available" : "is unavailable here"}; picture-in-picture {p.pipOk ? "is available" : "is unavailable here"}.</p>
         </>
       )}
-      {p.menu === "speed" && (<><p className="px-3 py-1 text-xs text-white/50">Playback speed</p>{RATES.map((r) => <button key={r} role="menuitemradio" aria-checked={p.rate === r} className={row} onClick={() => p.setRate(r)}>{r === 1 ? "Normal" : `${r}x`}{p.rate === r && <Check className="size-4 text-amber" />}</button>)}</>)}
+      {p.menu === "speed" && (<><p className="px-3 py-1 text-xs text-white/50">Playback speed</p>{RATES.map((r) => <button key={r} role="menuitemradio" aria-checked={p.rate === r} className={row} onClick={() => p.setRate(r)}>{r === 1 ? "Normal" : `${r}x`}{p.rate === r && <Check className="size-4 text-muted" />}</button>)}</>)}
       {p.menu === "captions" && (
         <>
           <p className="px-3 py-1 text-xs text-white/50">Subtitles</p>
-          <button role="menuitemradio" aria-checked={p.capId === null} className={row} onClick={() => p.setCapId(null)}>Off{p.capId === null && <Check className="size-4 text-amber" />}</button>
-          {p.source.subtitles.map((s) => <button key={s.id} role="menuitemradio" aria-checked={p.capId === s.label} className={row} onClick={() => p.setCapId(s.label)} data-testid={`cc-${s.lang}`}><span>{s.label}{s.ai && <span className="ml-2 text-xs text-amber">AI</span>}</span>{p.capId === s.label && <Check className="size-4 text-amber" />}</button>)}
+          <button role="menuitemradio" aria-checked={p.capId === null} className={row} onClick={() => p.setCapId(null)}>Off{p.capId === null && <Check className="size-4 text-muted" />}</button>
+          {p.source.subtitles.map((s) => <button key={s.id} role="menuitemradio" aria-checked={p.capId === s.label} className={row} onClick={() => p.setCapId(s.label)} data-testid={`cc-${s.lang}`}><span>{s.label}{s.ai && <span className="ml-2 text-xs text-amber">AI</span>}</span>{p.capId === s.label && <Check className="size-4 text-muted" />}</button>)}
           {p.source.subtitles.length === 0 && <p className="px-3 py-2 text-sm text-white/60">No approved subtitles for this video yet.</p>}
           <p className="mt-2 px-3 py-1 text-xs text-white/50">Subtitle size</p>
           <div className="flex gap-1 px-2 pb-1">{(["s", "m", "l"] as const).map((s) => <button key={s} aria-pressed={p.capSize === s} onClick={() => p.setCapSize(s)} className={`flex-1 rounded-md border py-1.5 text-sm ${p.capSize === s ? "border-amber text-amber" : "border-white/20"}`}>{s === "s" ? "Small" : s === "m" ? "Medium" : "Large"}</button>)}</div>
@@ -402,8 +402,8 @@ function SettingsMenu(p: {
         <>
           <p className="px-3 py-1 text-xs text-white/50">Audio language</p>
           {p.source.audioTracks.map((a, i) => p.hls
-            ? <button key={a.id} role="menuitemradio" aria-checked={i === p.audioIdx} className={row} onClick={() => p.pickAudio(i)}>{a.label}{i === p.audioIdx && <Check className="size-4 text-amber" />}</button>
-            : <div key={a.id} role="menuitemradio" aria-checked={i === 0} className={row.replace("hover:bg-white/10", "")}>{a.label}{i === 0 && <Check className="size-4 text-amber" />}</div>)}
+            ? <button key={a.id} role="menuitemradio" aria-checked={i === p.audioIdx} className={row} onClick={() => p.pickAudio(i)}>{a.label}{i === p.audioIdx && <Check className="size-4 text-muted" />}</button>
+            : <div key={a.id} role="menuitemradio" aria-checked={i === 0} className={row.replace("hover:bg-white/10", "")}>{a.label}{i === 0 && <Check className="size-4 text-muted" />}</div>)}
           {p.source.audioTracks.length < 2 && <p className="px-3 py-2 text-xs text-white/55">This source has a single audio track. Alternate languages appear here when the uploaded video contains them.</p>}
         </>
       )}

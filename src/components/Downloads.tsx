@@ -23,14 +23,14 @@ function Inner() {
   });
   const items = q.data?.items ?? [];
   return (
-    <div className="max-w-[1100px] px-4 pb-8 pt-20 sm:px-6 lg:pl-10 lg:pr-12 lg:pt-16">
-      <h1 className="text-[32px] font-bold leading-tight tracking-[-1px] sm:text-[40px]">Downloads</h1>
+    <div className="max-w-[1100px] px-4 pb-8 pt-8 sm:pt-12 sm:px-6 lg:pl-10 lg:pr-12 lg:pt-5">
+      <h1 className="text-[28px] font-bold leading-tight tracking-[-0.75px] sm:text-[32px]">Downloads</h1>
       <Notice tone="info" className="mt-3" title="Simulated downloads">A browser cannot store protected video offline. These entries behave like downloads (quality, expiry, Wi-Fi rules) and play the bundled sample from the server. A native app would store encrypted files.</Notice>
       <div className="mt-6 grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-3">
         <Field label="Download quality">{(p) => <Select {...p} value={me?.user.downloads.quality ?? "480p"} onChange={(v) => settings.mutate({ quality: v as Quality })} options={[...QUALITIES]} />}</Field>
         <div className="flex items-end"><Switch checked={!!me?.user.downloads.wifiOnly} onChange={(v) => settings.mutate({ wifiOnly: v })} label="Wi-Fi only" description="Block downloads on mobile data" /></div>
         <div><p className="mb-1.5 text-sm font-medium">Simulated network</p>
-          <div className="flex gap-2">{([["wifi", "Wi-Fi", Wifi], ["cellular", "Mobile data", Smartphone]] as const).map(([k, l, I]) => <button key={k} onClick={() => { setNet(k); setNetwork(k); }} aria-pressed={net === k} className={`inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm ${net === k ? "border-amber bg-amber/15 text-amber" : "border-line text-muted hover:text-white"}`}><I className="size-4" aria-hidden />{l}</button>)}</div></div>
+          <div className="flex gap-2">{([["wifi", "Wi-Fi", Wifi], ["cellular", "Mobile data", Smartphone]] as const).map(([k, l, I]) => <button key={k} onClick={() => { setNet(k); setNetwork(k); }} aria-pressed={net === k} className={`inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm ${net === k ? "border-white bg-white text-black" : "border-line text-muted hover:text-white"}`}><I className="size-4" aria-hidden />{l}</button>)}</div></div>
       </div>
       <div className="mt-8">
         {q.isLoading ? <Skeleton className="h-40" /> : q.error ? <ErrorState message={errMsg(q.error)} onRetry={() => q.refetch()} />

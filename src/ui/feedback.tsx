@@ -7,9 +7,9 @@ export function Skeleton({ className, ...p }: HTMLAttributes<HTMLDivElement>) {
 }
 export const Spinner = ({ className }: { className?: string }) => <Loader2 role="status" aria-label="Loading" className={cn("size-5 animate-spin text-muted", className)} />;
 
-export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
+export function EmptyState({ icon, title, children, action, className = "" }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className="grid place-items-center gap-3 rounded-xl border border-dashed border-line px-6 py-12 text-center">
+    <div className={`grid place-content-center justify-items-center gap-3 rounded-xl border border-dashed border-white/15 bg-surface px-6 py-12 text-center ${className}`}>
       {icon && <div className="text-dim">{icon}</div>}
       <h3 className="text-base font-semibold">{title}</h3>
       {children && <p className="max-w-md text-sm text-muted">{children}</p>}

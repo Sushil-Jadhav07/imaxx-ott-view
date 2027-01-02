@@ -4,8 +4,8 @@ import { publicConfig } from "@/server/demo";
 export const metadata = { title: "About and credits" };
 export default function Page() {
   if (REAL_AUTH) return <RealPage slug="about" fallback={
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <h1 className="text-[32px] font-bold leading-tight tracking-[-1px] sm:text-[40px]">About IMAXX TV</h1>
+    <div className="max-w-3xl px-4 pb-10 pt-8 sm:pt-12 sm:px-6 lg:pl-10 lg:pr-12 lg:pt-5">
+      <h1 className="text-[28px] font-bold leading-tight tracking-[-0.75px] sm:text-[32px]">About IMAXX TV</h1>
       <p className="mt-3 text-muted">
         IMAXX TV is a streaming service for movies and series. Browse and search the catalogue, watch trailers, and sign in to manage your account,
         profiles and parental controls. Subscribe, or rent or buy single titles, and watch on your devices.
@@ -15,8 +15,8 @@ export default function Page() {
     </div>} />;
   const cfg = publicConfig();
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <h1 className="text-[32px] font-bold leading-tight tracking-[-1px] sm:text-[40px]">About IMAXX TV</h1>
+    <div className="max-w-3xl px-4 pb-10 pt-8 sm:pt-12 sm:px-6 lg:pl-10 lg:pr-12 lg:pt-5">
+      <h1 className="text-[28px] font-bold leading-tight tracking-[-0.75px] sm:text-[32px]">About IMAXX TV</h1>
       <p className="mt-3 text-muted">
         IMAXX TV is a frontend demo of an OTT platform. Titles and people are fictional.
         Prices, payments, messages and streams are simulated. No real payment, sign-in provider or messaging service is connected.

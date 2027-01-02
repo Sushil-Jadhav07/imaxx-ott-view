@@ -53,7 +53,7 @@ export function ProfilePicker({ onPicked, tv }: { onPicked?: () => void; tv?: bo
               className="group grid justify-items-center gap-3 rounded-2xl p-2 outline-offset-4 transition-transform duration-150 hover:scale-[1.04] focus-visible:bg-white/8">
               <Avatar p={p} size={tv ? 140 : 104} />
               <span className="flex items-center gap-1 text-base font-medium group-hover:text-white">{p.name}{p.pinLocked && <Lock className="size-3.5 text-muted" aria-label="PIN protected" />}</span>
-              {p.id === me.activeProfileId && <span className="text-xs text-amber">Active</span>}
+              {p.id === me.activeProfileId && <span className="text-xs text-muted">Active</span>}
             </button>
           </li>
         ))}
@@ -65,7 +65,7 @@ export function ProfilePicker({ onPicked, tv }: { onPicked?: () => void; tv?: bo
           <Field label="4-digit PIN" error={err}>{(p) => <Input {...p} type="password" inputMode="numeric" maxLength={4} autoFocus value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} className="text-center text-2xl tracking-[0.6em]" />}</Field>
         </form>
       </Dialog>
-      {REAL_AUTH && !tv && me.profiles.some((p) => p.pinLocked) && <Link href="/account/parental" className="text-sm text-amber underline">Forgot the PIN?</Link>}
+      {REAL_AUTH && !tv && me.profiles.some((p) => p.pinLocked) && <Link href="/account/parental" className="text-sm text-text underline">Forgot the PIN?</Link>}
     </div>
   );
 }

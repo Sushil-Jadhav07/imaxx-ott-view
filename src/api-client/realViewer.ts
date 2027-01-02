@@ -279,7 +279,7 @@ export function withRealAccount(demo: ViewerApi): ViewerApi {
     suggest: async (q) => {
       const text = q.trim().slice(0, 100);
       const pid = await profileId();
-      // Nothing typed yet: the admin's Top 10 stands in for "Popular right now".
+      // Nothing typed yet: the admin's Top 10 is offered as suggestions.
       if (!text) return { titles: (await top10(pid)).slice(0, 6).map((c) => ({ id: c.id, name: c.name, poster: c.poster, year: c.year || undefined })), people: [], genres: [] };
       const [s, g, l] = await Promise.all([realApi.suggest(text, pid), genres().catch(() => []), languages().catch(() => [])]);
       const matches = text.length < 2 ? [] : [...g, ...l].map((x) => x.name).filter((n) => n.toLowerCase().includes(text.toLowerCase()));
@@ -294,7 +294,7 @@ export function withRealAccount(demo: ViewerApi): ViewerApi {
       const [g, l, c, all] = await Promise.all([genres(), languages(), categories(), collect((p, limit) => realApi.browse({ page: p, limit }, pid), 300, BROWSE_MAX, 1)]);
       // There is no list of years: offer the ones the catalogue has.
       const years = [...new Set(all.items.map((t) => t.releaseYear).filter((y): y is number => !!y))].sort((a, b) => b - a);
-      return { genres: g.map((x) => x.name), languages: l.map((x) => x.name), categories: c.map((x) => ({ value: x.slug, label: x.name })), years };
+      return { genres: g.map((x) => x.name), languages: l.map((x) => x.name), languageTiles: l.map((x) => ({ name: x.name, nativeName: x.nativeName || undefined, thumbnailUrl: x.thumbnailUrl || undefined })), categories: c.map((x) => ({ value: x.slug, label: x.name })), years };
     },
 
     // ── what this profile keeps: My List, history, ratings and reports ──

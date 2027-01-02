@@ -57,7 +57,7 @@ function createDemoApi(o: ClientOptions) {
     listTitles: (q: { type?: string; category?: string; genre?: string; language?: string; year?: string; sort?: string; q?: string; collection?: string; page?: number; limit?: number }) => r<Paged<TitleCard>>("GET", `titles${qs(q)}`),
     getTitle: (id: string) => r<TitleDetail>("GET", `titles/${id}`),
     suggest: (q: string) => r<{ titles: { id: string; name: string; poster?: string; year?: number }[]; people: { name: string; role: string }[]; genres: string[] }>("GET", `search/suggest${qs({ q })}`),
-    getFilters: () => r<{ genres: string[]; languages: string[]; years: number[]; categories?: { value: string; label: string }[] }>("GET", "meta/filters"),
+    getFilters: () => r<{ genres: string[]; languages: string[]; /** Real API: each language with its native name and picture, when it has them. */ languageTiles?: { name: string; nativeName?: string; thumbnailUrl?: string }[]; years: number[]; categories?: { value: string; label: string }[] }>("GET", "meta/filters"),
     getWatchlist: () => r<{ items: TitleCard[] }>("GET", "watchlist"),
     setWatchlist: (id: string, on: boolean) => r<{ inWatchlist: boolean }>(on ? "PUT" : "DELETE", `watchlist/${id}`),
     getHistory: () => r<{ items: HistoryRow[] }>("GET", "history"),

@@ -9,7 +9,7 @@ import { REAL_AUTH } from "@/lib/flags";
 import { HomeDiscover } from "./home/HomeDiscover";
 import { HomeHero } from "./home/HomeHero";
 import { ComingSoonRow, GenreTiles, InviteBanner, RowRail } from "./home/HomeSections";
-import { HRail, PosterTile, RankTile, SkeletonRail, WideTile, WRAP } from "./home/parts";
+import { HRail, RankTile, Shelf, SkeletonRail, WideTile, WRAP } from "./home/parts";
 import { QuickLinks } from "./nav/nav";
 
 function HomeSkeleton() {
@@ -58,9 +58,9 @@ export function HomeView() {
       {REAL_AUTH ? d.rows.map((r) => <RowRail key={r.id} row={r} />) : (
         <>
           {cont.map((r) => <HRail key={r.id} id={r.id} title={r.title} link={r.link} variant="wide" count={r.items.length}>{r.items.map((c) => <WideTile key={c.id} card={c} />)}</HRail>)}
-          {trending.map((r) => <HRail key={r.id} id={r.id} title={r.title} link={r.link} count={r.items.length}>{r.items.map((c) => <PosterTile key={c.id} card={c} />)}</HRail>)}
+          {trending.map((r) => <Shelf key={r.id} id={r.id} title={r.title} link={r.link} items={r.items} />)}
           {top10.map((r) => <HRail key={r.id} id={r.id} title={r.title} link={r.link} variant="top" count={r.items.length}>{r.items.map((c, i) => <RankTile key={c.id} card={c} rank={c.top10Rank ?? i + 1} />)}</HRail>)}
-          {reco.map((r) => <HRail key={r.id} id={r.id} title={r.title} link={r.link} count={r.items.length}>{r.items.map((c) => <PosterTile key={c.id} card={c} />)}</HRail>)}
+          {reco.map((r) => <Shelf key={r.id} id={r.id} title={r.title} link={r.link} items={r.items} />)}
           {banner.length > 0 && <InviteBanner promo={d.promos[0]} signedIn={signedIn} />}
           {upcoming.slice(0, 1).map((r) => <ComingSoonRow key={r.id} id={r.id} title={r.title} items={r.items} link={r.link} />)}
         </>

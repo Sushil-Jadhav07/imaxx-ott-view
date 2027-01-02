@@ -29,14 +29,12 @@ export function PosterWall() {
   const cols = useMemo(() => {
     const list = q.data ?? [];
     if (list.length < 3) return [];
-    const n = 5; const per = Math.max(6, Math.ceil(list.length / n));
-    return Array.from({ length: n }, (_, c) => {
-      const mine = list.filter((_, i) => i % n === c);
-      const base = mine.length ? mine : list;
-      // At least `per` cards (and an even number of repeats) so the loop is seamless however few titles there are.
-      const row = Array.from({ length: Math.max(per, base.length) }, (_, i) => base[i % base.length]);
-      return row;
-    });
+    const n = 5; const N = list.length;
+    // Each column walks the list in order from its own start, so two neighbours in a column (and the seam where the loop restarts) are always
+    // different posters. With few titles the run is a whole number of laps of the list, so the seam is a step of one as well.
+    const len = N > 12 ? 12 : N * Math.ceil(8 / N);
+    const step = Math.max(1, Math.floor(N / n));
+    return Array.from({ length: n }, (_, c) => Array.from({ length: len }, (_, i) => list[(c * step + i) % N]));
   }, [q.data]);
 
   return (

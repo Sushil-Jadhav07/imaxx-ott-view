@@ -19,7 +19,7 @@ import { metaParts, RealRating } from "@/lib/meta";
 import { PosterCard, RemindButton, SaveButton, useInMyList } from "./TitleCard";
 
 /** The popup's own background, shared with the full page version so both read the same. */
-export const POPUP_BG = "bg-[#161514]";
+export const POPUP_BG = "bg-surface";
 
 function useCountdown(iso?: string) {
   const [now, setNow] = useState(() => Date.now());
@@ -71,7 +71,7 @@ function BannerTrailer({ d, children }: { d: TitleDetail; children?: React.React
     <div className="relative aspect-video w-full overflow-hidden bg-surface-2">
       <SafeImg src={t.backdrop || t.poster} loading="eager" fit="object-cover" className="absolute inset-0 size-full" />
       {src && <TrailerLayer src={src} muted={muted} onPlaying={() => setPlaying(true)} onEnded={() => { setPlaying(false); setSrc(null); }} onError={() => { setSrc(null); setPlaying(false); }} className="absolute inset-0 size-full object-cover" />}
-      <div aria-hidden className={`absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-[#161514] via-[#161514]/70 to-transparent`} />
+      <div aria-hidden className="absolute inset-x-0 -bottom-px h-2/3 bg-[linear-gradient(to_top,var(--color-surface)_0%,rgb(16_16_18/0.94)_16%,rgb(16_16_18/0.7)_38%,rgb(16_16_18/0.3)_66%,rgb(16_16_18/0)_100%)]" />
       {playing && <button type="button" onClick={() => setMuted((m) => !m)} aria-label={muted ? "Turn trailer sound on" : "Mute trailer"} aria-pressed={!muted} className="absolute bottom-5 right-5 z-10 grid size-11 place-items-center rounded-full border border-white/40 bg-black/50 text-white backdrop-blur transition-colors duration-150 hover:bg-black/75 sm:bottom-7 sm:right-8">{muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}</button>}
       {children}
     </div>
@@ -297,7 +297,7 @@ function Reviews({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kid
           {list.error && <li><ErrorState message={errMsg(list.error)} onRetry={() => list.refetch()} /></li>}
           {list.data && shown.length === 0 && <li><EmptyState title="No reviews yet">{REAL_AUTH && sum && sum.count > 0 ? "Ratings are in, but nobody has written a review yet." : "Be the first to rate this title."}</EmptyState></li>}
           {shown.map((r) => (
-            <li key={r.id} className="rounded-xl border border-line bg-surface p-4" data-testid="review">
+            <li key={r.id} className="rounded-xl border border-white/[0.07] bg-surface-2 p-4" data-testid="review">
               <div className="flex items-center justify-between"><p className="font-medium">{r.isMine ? "You" : r.author}</p><span className="flex items-center gap-0.5" aria-label={`${r.rating} out of 5`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`size-4 ${n <= r.rating ? "fill-amber text-amber" : "text-line"}`} aria-hidden />)}</span></div>
               {r.body.trim() && <p className="mt-1 text-sm text-white/85">{r.body}</p>}
               <div className="mt-2 flex items-center gap-3 text-xs text-dim">{fmtDate(r.createdAt)}{r.edited && <span>edited</span>}{signedIn && !r.isMine && <button onClick={() => setReportId(r.id)} className="inline-flex items-center gap-1 hover:text-white"><Flag className="size-3" aria-hidden />Report</button>}</div>
@@ -305,8 +305,8 @@ function Reviews({ d, signedIn, kids }: { d: TitleDetail; signedIn: boolean; kid
           ))}
           {REAL_AUTH && list.data && list.data.total !== undefined && list.data.total > list.data.items.length && <li className="text-xs text-dim">Showing the latest {list.data.items.length} of {list.data.total} ratings.</li>}
         </ul>
-        <div className="rounded-xl border border-line bg-surface p-4">
-          {!signedIn ? <p className="text-sm text-muted"><Link href={`/login?next=/title/${d.title.id}`} className="text-amber hover:underline">Sign in</Link> to rate and review.</p>
+        <div className="rounded-xl border border-white/[0.07] bg-surface-2 p-4">
+          {!signedIn ? <p className="text-sm text-muted"><Link href={`/login?next=/title/${d.title.id}`} className="text-text hover:underline">Sign in</Link> to rate and review.</p>
             : kids && !REAL_AUTH ? <p className="text-sm text-muted">Reviews are turned off on Kids profiles.</p>
             : <ReviewForm key={mine ? `${mine.id}:${mine.rating}:${mine.body}` : "new"} d={d} mine={mine} textAllowed={!(kids && REAL_AUTH)} />}
         </div>

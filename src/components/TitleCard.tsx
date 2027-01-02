@@ -1,13 +1,13 @@
 "use client";
 import type { TitleCard as Card } from "@/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Bookmark, BookmarkCheck, Star } from "lucide-react";
+import { Bell, Bookmark, BookmarkCheck } from "lucide-react";
 import Link from "next/link";
 import { useToast } from "@/ui";
 import { SafeImg } from "./home/parts";
 import { ageText, api, errCode, errMsg, useMe } from "@/lib/client";
 import { REAL_AUTH } from "@/lib/flags";
-import { metaParts, RealRating } from "@/lib/meta";
+import { CardCaption } from "@/lib/meta";
 
 type Saved = { items: Card[] };
 
@@ -65,13 +65,13 @@ export function RemindButton({ card, variant = "default", next = "/coming-soon" 
   });
   if (variant === "solid") {
     // Homepage Coming Soon card: a full-size button. Signed-out visitors are sent to log in first, as before.
-    const cls = `inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-60 ${card.reminder ? "border border-amber bg-amber/15 text-amber" : "bg-amber text-[#14110b] hover:bg-[#f2d584]"}`;
+    const cls = `inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-60 ${card.reminder ? "border border-white bg-white text-black" : "bg-amber text-black hover:bg-[#f2d584]"}`;
     if (!signedIn && !REAL_AUTH) return <Link href={`/login?next=${encodeURIComponent(next)}`} className={cls}><Bell className="size-4" aria-hidden />Remind Me</Link>;
     return <button onClick={() => m.mutate()} disabled={m.isPending} aria-pressed={!!card.reminder} className={cls}><Bell className={`size-4 ${card.reminder ? "fill-current" : ""}`} aria-hidden />{card.reminder ? "Reminder set" : "Remind Me"}</button>;
   }
-  if (!signedIn && !REAL_AUTH) return <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-xs text-amber hover:underline">Sign in to get reminded</Link>;
+  if (!signedIn && !REAL_AUTH) return <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-xs text-text hover:underline">Sign in to get reminded</Link>;
   return (
-    <button onClick={() => m.mutate()} disabled={m.isPending} aria-pressed={!!card.reminder} className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold ${card.reminder ? "border-amber bg-amber/15 text-amber" : "border-line text-muted hover:text-white"}`}>
+    <button onClick={() => m.mutate()} disabled={m.isPending} aria-pressed={!!card.reminder} className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold ${card.reminder ? "border-white bg-white text-black" : "border-line text-muted hover:text-white"}`}>
       <Bell className="size-3.5" aria-hidden />{card.reminder ? "Reminder set" : "Remind me"}
     </button>
   );
@@ -84,29 +84,20 @@ export function PosterCard({ card, rank, className = "", alwaysSave, replace }: 
         {rank && <span aria-hidden className="font-display -mr-5 mb-[-6px] w-[92px] shrink-0 select-none text-right text-[150px] leading-[0.78] text-transparent [-webkit-text-stroke:2px_var(--color-amber)]">{rank}</span>}
         <span className={`relative block aspect-[2/3] overflow-hidden rounded-md bg-surface-2 transition-transform duration-150 ease-main [@media(hover:hover)]:group-hover:-translate-y-2 ${rank ? "w-[120px] sm:w-[140px]" : "w-full"}`}>
           <SafeImg src={card.poster} className="size-full" />
+          <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/[0.08]" />
           <span className="absolute left-1.5 top-1.5 flex gap-1">
-            {card.access === "rent_buy" && <span className="rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-amber">RENT</span>}
-            {card.comingSoon && <span className="rounded bg-amber px-1.5 py-0.5 text-[10px] font-bold text-black">SOON</span>}
+            {card.access === "rent_buy" && <span className="rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">RENT</span>}
+            {card.comingSoon && <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-black">SOON</span>}
           </span>
           {card.progressPct !== undefined && <span className="absolute inset-x-0 bottom-0 h-1 bg-black/60"><span className="block h-full bg-amber" style={{ width: `${card.progressPct}%` }} /></span>}
         </span>
       </Link>
       {!rank && <SaveButton card={card} className={`absolute right-1.5 top-1.5 opacity-100 focus-visible:opacity-100 ${alwaysSave ? "" : "sm:opacity-0 sm:group-hover:opacity-100"}`} />}
-      {!rank && (
-        <div className="mt-2 px-0.5">
-          <p className="truncate text-sm font-medium">{card.name}</p>
-          <p className="flex items-center gap-1.5 text-xs text-dim">
-            {card.episodeLabel ? <span className="min-w-0 truncate text-amber" data-testid="episode-label">{card.episodeLabel}</span> : !REAL_AUTH && card.type === "series" && card.seasons ? <span>{card.seasons} Season{card.seasons > 1 ? "s" : ""}</span> : <span>{card.year || null}</span>}
-            {card.type === "movie" && <><span aria-hidden>·</span><span>{ageText(card.ageRating)}</span>{!REAL_AUTH && <><span aria-hidden>·</span><span className="inline-flex items-center gap-0.5"><Star className="size-3 fill-amber text-amber" aria-hidden />{card.rating.toFixed(1)}</span></>}</>}
-            {REAL_AUTH && typeof card.avgRating === "number" && <><span aria-hidden>·</span><RealRating card={card} className="size-3" /></>}
-          </p>
-          {REAL_AUTH && !card.episodeLabel && metaParts(card).length > 0 && <p className="truncate text-xs text-dim" data-testid="card-meta">{metaParts(card).join(" · ")}</p>}
-        </div>
-      )}
+      {!rank && <CardCaption card={card} />}
     </div>
   );
 }
 
 export function PosterGrid({ items, dense }: { items: Card[]; dense?: boolean }) {
-  return <div className={`grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 ${dense ? "xl:grid-cols-7" : "xl:grid-cols-6"} [&>div]:w-full`}>{items.map((c) => <PosterCard key={c.id} card={c} />)}</div>;
+  return <div className={`grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 ${dense ? "xl:grid-cols-6 2xl:grid-cols-7" : "xl:grid-cols-6 2xl:grid-cols-7"} [&>div]:w-full`}>{items.map((c) => <PosterCard key={c.id} card={c} />)}</div>;
 }

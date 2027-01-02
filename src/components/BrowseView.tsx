@@ -35,26 +35,25 @@ export function BrowseView({ heading, type, collection, searchMode }: { heading:
   const noun = kind === "movie" ? "Movie" : kind === "series" ? "Series" : "title";
   const total = list.data?.total ?? 0;
   const countText = `${total} ${noun}${total === 1 || kind === "series" ? "" : "s"}`;
-  const bandImage = searchMode ? undefined : items.find((i) => i.backdrop)?.backdrop;
   // Search with nothing typed and no filter: show what is newest on the service, under an honest heading.
   const idle = !!searchMode && !f.q && !active;
   const shown = idle ? items.slice(0, 28) : items;
   const related = sug.data?.genres ?? [];
   return (
     <>
-      <PageBand image={bandImage} title={searchMode ? (f.q ? "Search results" : "Search") : heading} sub={searchMode ? (f.q ? <>Results for <span className="font-semibold text-white">&ldquo;{f.q}&rdquo;</span></> : "Find a title, actor, creator, genre or language.") : undefined}>
+      <PageBand title={searchMode ? (f.q ? "Search results" : "Search") : heading} sub={searchMode ? (f.q ? <>Results for <span className="font-semibold text-white">&ldquo;{f.q}&rdquo;</span></> : undefined) : undefined}>
         {searchMode && (
-          <div className="mt-6 w-full max-w-[770px]">
+          <div className="mt-4 w-full max-w-[770px]">
             <SearchBox shortcut autoFocus initial={f.q} className="[&>div]:h-14 [&>div]:rounded-full [&>div]:px-5 [&_input]:text-base" />
-            <div className="mt-4"><PillTabs label="Result type" value={tab ?? "all"} onChange={(v) => set("type", v === "all" ? "" : v)}
+            <div className="mt-3"><PillTabs label="Result type" value={tab ?? "all"} onChange={(v) => set("type", v === "all" ? "" : v)}
               items={[{ key: "all", label: counts.data ? `All (${counts.data.movie + counts.data.series})` : "All" }, { key: "movie", label: counts.data ? `Movies (${counts.data.movie})` : "Movies" }, { key: "series", label: counts.data ? `Series (${counts.data.series})` : "Series" }]} /></div>
             <QuickLinks className="mt-4" />
           </div>
         )}
       </PageBand>
       {!active && pageRows.data?.map((r) => <RowRail key={r.id} row={r} />)}
-      <div className={`${WRAP} py-6 sm:py-8`}>
-        {searchMode && !!sug.data?.people.length && <p className="mb-4 text-sm text-muted">People: {sug.data.people.map((p, i) => <span key={p.name}>{i > 0 && ", "}<Link href={`/search?q=${encodeURIComponent(p.name)}`} className="text-amber hover:underline">{p.name}</Link> ({p.role})</span>)}</p>}
+      <div className={`${WRAP} ${searchMode ? "pb-8 pt-2" : "py-6 sm:py-8"}`}>
+        {searchMode && !!sug.data?.people.length && <p className="mb-4 text-sm text-muted">People: {sug.data.people.map((p, i) => <span key={p.name}>{i > 0 && ", "}<Link href={`/search?q=${encodeURIComponent(p.name)}`} className="text-text hover:underline">{p.name}</Link> ({p.role})</span>)}</p>}
         {!collection && (
           <div role="group" aria-label="Filters" className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:gap-3">
             {!searchMode && !!filters.data?.categories?.length && <Select variant="filter" prefix="Category" aria-label="Category" className="order-3 col-span-2 sm:order-none sm:col-span-1" value={f.category} onChange={(v) => set("category", v)} options={[{ value: "", label: "All Categories" }, ...filters.data.categories]} />}
@@ -62,13 +61,13 @@ export function BrowseView({ heading, type, collection, searchMode }: { heading:
             <Select variant="filter" prefix="Language" aria-label="Language" className="order-3 col-span-2 sm:order-none sm:col-span-1" value={f.language} onChange={(v) => set("language", v)} options={[{ value: "", label: "All Languages" }, ...(filters.data?.languages ?? [])]} />
             <Select variant="filter" prefix="Year" aria-label="Year" className="order-2 sm:order-none" value={f.year} onChange={(v) => set("year", v)} options={[{ value: "", label: "Any Year" }, ...(filters.data?.years.map(String) ?? [])]} />
             {!f.q && <Select variant="filter" prefix="Sort" aria-label="Sort" className="order-4 col-span-2 sm:order-none sm:col-span-1" value={f.sort} onChange={(v) => set("sort", v)} options={SORTS} />}
-            {active > 0 && <button onClick={() => router.replace(`${path}${f.q ? `?q=${encodeURIComponent(f.q)}` : ""}`)} className="order-5 col-span-2 h-11 rounded-lg px-3 text-left text-sm font-medium text-amber hover:underline sm:order-none sm:col-span-1">Clear filters ({active})</button>}
+            {active > 0 && <button onClick={() => router.replace(`${path}${f.q ? `?q=${encodeURIComponent(f.q)}` : ""}`)} className="order-5 col-span-2 h-11 rounded-lg px-3 text-left text-sm font-medium text-text hover:underline sm:order-none sm:col-span-1">Clear filters ({active})</button>}
             {list.data && !idle && <p className="order-6 col-span-2 text-sm font-medium text-text/85 sm:order-none sm:ml-auto sm:text-base" aria-live="polite">{countText}</p>}
           </div>
         )}
         {collection && list.data && <p className="mb-4 text-sm font-medium text-text/85">{countText}</p>}
-        {idle && items.length > 0 && <h2 className="mt-8 text-[20px] font-semibold tracking-[-0.5px]">New on IMAXX TV</h2>}
-        <div className="mt-6" aria-live="polite">
+        {idle && items.length > 0 && <h2 className="mt-6 text-[20px] font-semibold tracking-[-0.5px]">New on IMAXX TV</h2>}
+        <div className="mt-4" aria-live="polite">
           {list.isLoading ? <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7">{Array.from({ length: 14 }).map((_, i) => <Skeleton key={i} className="aspect-[2/3]" />)}</div>
             : list.error ? <ErrorState message={errMsg(list.error)} onRetry={() => list.refetch()} />
             : items.length === 0 ? <EmptyState icon={<SearchX className="size-8" />} title="Nothing matches" action={<Link href="/browse" className={buttonClass("secondary")}>Browse everything</Link>}>{f.q ? `No title, actor, creator, genre or language matches "${f.q}". Check the spelling or try a broader word.` : "Try removing a filter."}</EmptyState>
@@ -77,7 +76,7 @@ export function BrowseView({ heading, type, collection, searchMode }: { heading:
         {searchMode && related.length > 0 && (
           <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-line-soft pt-6">
             <h2 className="mr-2 text-lg font-semibold">Related searches</h2>
-            {related.slice(0, 6).map((g) => <Link key={g} href={`/search?q=${encodeURIComponent(g)}`} className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm transition hover:border-amber hover:text-amber">{g}</Link>)}
+            {related.slice(0, 6).map((g) => <Link key={g} href={`/search?q=${encodeURIComponent(g)}`} className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-sm transition hover:border-white/60 hover:text-white">{g}</Link>)}
           </div>
         )}
       </div>

@@ -43,7 +43,7 @@ function Gate({ children }: { children: ReactNode }) {
     return (
       <div className="grid min-h-dvh place-items-center px-6 text-center" role="alert" data-testid="maintenance">
         <div className="max-w-md">
-          <Wrench className="mx-auto size-10 text-amber" aria-hidden />
+          <Wrench className="mx-auto size-10 text-muted" aria-hidden />
           <h1 className="mt-4 text-[32px] font-bold leading-tight tracking-[-1px]">We will be right back</h1>
           <p className="mt-3 text-muted">{c.maintenance.message || "IMAXX TV is down for maintenance."}</p>
           {c.maintenance.endsAt && <p className="mt-2 text-sm text-dim">Expected back around {fmtDateTime(c.maintenance.endsAt)}.</p>}
@@ -69,8 +69,8 @@ function Gate({ children }: { children: ReactNode }) {
   return (
     <>
       {u?.available && !dismissed && (
-        <div role="status" data-testid="update-available" className="flex items-center justify-center gap-3 border-b border-amber/30 bg-amber/10 px-4 py-2 text-sm">
-          <span>A new version{u.latestVersion ? ` (${u.latestVersion})` : ""} is available.{store && <> <a href={store} target="_blank" rel="noopener noreferrer" className="text-amber underline">Update</a></>}</span>
+        <div role="status" data-testid="update-available" className="flex items-center justify-center gap-3 border-b border-white/15 bg-surface-2 px-4 py-2 text-sm">
+          <span>A new version{u.latestVersion ? ` (${u.latestVersion})` : ""} is available.{store && <> <a href={store} target="_blank" rel="noopener noreferrer" className="text-text underline">Update</a></>}</span>
           <button aria-label="Dismiss" onClick={() => setDismissed(true)} className="rounded p-1 text-muted hover:text-white"><X className="size-4" /></button>
         </div>)}
       {children}

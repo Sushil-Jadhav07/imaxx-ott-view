@@ -1,11 +1,11 @@
-/* IMAXX TV black-and-gold tokens (Viewer). "amber" is the champagne gold #E7C568; line is bronze #94672B at low opacity. */
+/* IMAXX TV black-and-gold tokens (Viewer). "amber" is the champagne gold #E7C568; lines are neutral white at low opacity. */
 @theme {
   --color-bg: #000000;
-  --color-surface: #16130f;
-  --color-surface-2: #1d1913;
-  --color-surface-3: #27211a;
-  --color-line: rgb(148 103 43 / 0.38);
-  --color-line-soft: rgb(148 103 43 / 0.22);
+  --color-surface: #101012;
+  --color-surface-2: #18181b;
+  --color-surface-3: #232327;
+  --color-line: rgb(255 255 255 / 0.12);
+  --color-line-soft: rgb(255 255 255 / 0.07);
   --color-text: #f5f0e7;
   --color-muted: rgb(245 240 231 / 0.68);
   --color-dim: rgb(245 240 231 / 0.5);

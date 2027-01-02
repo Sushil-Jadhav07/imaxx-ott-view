@@ -88,7 +88,7 @@ function Editor({ profile, onClose }: { profile?: Profile; onClose: () => void }
         <Field label="Allowed age rating" hint={kids ? "Kids profiles go up to U/A 13+" : undefined}>{(p) => <Select {...p} value={String(maxAge)} onChange={(v) => setMaxAge(Number(v))} options={RATING_OPTIONS.filter(([a]) => !kids || a <= 13).map(([a, label]) => ({ value: String(a), label }))} />}</Field>
         <Field label="Language" hint={langs.error ? "Could not load the language list." : undefined}>{(p) => <Select {...p} value={language} onChange={setLanguage} options={langs.options} />}</Field>
         {!kids && <Switch checked={locked} disabled={!hasPin && !locked} onChange={setLocked} label="Require the parental PIN to open this profile" description={hasPin ? undefined : "Set a parental PIN first."} />}
-        {!kids && !hasPin && <p className="-mt-2 text-xs"><Link href="/account/parental" onClick={onClose} className="text-amber underline">Set a parental PIN</Link></p>}
+        {!kids && !hasPin && <p className="-mt-2 text-xs"><Link href="/account/parental" onClick={onClose} className="text-text underline">Set a parental PIN</Link></p>}
         {needPin && <PinField value={pin} onChange={setPin} />}
         {err && <Notice tone="bad">{err}</Notice>}
       </form>

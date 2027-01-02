@@ -29,7 +29,7 @@ export function ReelPlayer({ r, muted, children }: { r: ReelRow; muted: boolean;
     <div className="relative isolate aspect-[9/16] h-full max-h-full overflow-hidden rounded-2xl border border-line bg-black shadow-pop" data-testid="reel-player">
       {failed ? (
         <><SafeImg src={r.poster} className="absolute inset-0 -z-10 size-full opacity-50" />
-          <div className="absolute inset-0 grid place-items-center p-6 text-center"><div><VideoOff className="mx-auto size-9 text-amber" aria-hidden /><p className="mt-3 font-semibold">This reel is unavailable</p><p className="mt-1 text-sm text-muted">The clip could not be loaded. Try another reel.</p></div></div></>
+          <div className="absolute inset-0 grid place-items-center p-6 text-center"><div><VideoOff className="mx-auto size-9 text-muted" aria-hidden /><p className="mt-3 font-semibold">This reel is unavailable</p><p className="mt-1 text-sm text-muted">The clip could not be loaded. Try another reel.</p></div></div></>
       ) : (
         <video key={r.id} ref={ref} src={r.mediaUrl} poster={r.poster} muted={muted} loop playsInline preload="metadata" onClick={toggle} onError={() => setFailed(true)} onTimeUpdate={(e) => { const v = e.currentTarget; setPct(v.duration ? (v.currentTime / v.duration) * 100 : 0); }} className="absolute inset-0 -z-10 size-full cursor-pointer object-cover" />
       )}
@@ -37,7 +37,7 @@ export function ReelPlayer({ r, muted, children }: { r: ReelRow; muted: boolean;
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
       {!failed && (
         <div className="absolute inset-x-3 top-3 flex items-center gap-3">
-          <button onClick={toggle} aria-label={playing ? "Pause reel" : "Play reel"} className="grid size-10 shrink-0 place-items-center rounded-full border border-white/25 bg-black/50 backdrop-blur transition hover:border-amber hover:text-amber">{playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}</button>
+          <button onClick={toggle} aria-label={playing ? "Pause reel" : "Play reel"} className="grid size-10 shrink-0 place-items-center rounded-full border border-white/25 bg-black/50 backdrop-blur transition hover:border-white/60 hover:text-white">{playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}</button>
           <div role="progressbar" aria-label="Reel progress" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} className="h-1 flex-1 overflow-hidden rounded-full bg-white/25"><div className="h-full bg-amber" style={{ width: `${pct}%` }} /></div>
         </div>
       )}
@@ -53,7 +53,7 @@ function useReelActions(r?: ReelRow, next = "/reels") {
   return { toggleLike: () => (signedIn || REAL_AUTH ? like.mutate() : router.push(`/login?next=${encodeURIComponent(next)}`)), liking: like.isPending };
 }
 
-const rail = "grid size-12 place-items-center rounded-full border border-line bg-surface/90 text-text backdrop-blur transition hover:border-amber hover:text-amber disabled:opacity-40";
+const rail = "grid size-12 place-items-center rounded-full border border-line bg-surface/90 text-text backdrop-blur transition hover:border-white/60 hover:text-white disabled:opacity-40";
 export function LikeButton({ r, next }: { r: ReelRow; next: string }) {
   const { toggleLike, liking } = useReelActions(r, next);
   return <button aria-label={r.liked ? `Unlike (${r.likes})` : `Like (${r.likes})`} aria-pressed={r.liked} disabled={liking} onClick={toggleLike} className="grid justify-items-center gap-1 text-xs"><span className={`${rail} ${r.liked ? "border-amber text-amber" : ""}`}><Heart className={`size-5 ${r.liked ? "fill-current" : ""}`} aria-hidden /></span><span className="text-text/85" data-testid="reel-likes">{r.likes}</span></button>;
@@ -79,18 +79,18 @@ export function Reels() {
   return (
     <div className={`${WRAP} flex h-[calc(100dvh-4rem)] flex-col py-3 sm:py-5 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-8`} onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); go(1); } else if (e.key === "ArrowUp") { e.preventDefault(); go(-1); } }} data-testid="reels-feed">
       <div className="hidden self-start pt-2 lg:block">
-        <h1 className="border-l-4 border-amber pl-4 font-display text-6xl leading-none tracking-wide">Reels</h1>
+        <h1 className="font-display text-6xl leading-none tracking-wide">Reels</h1>
         <p className="mt-3 max-w-[16rem] pl-5 text-sm text-text/75">Short clips from titles on IMAXX TV.</p>
       </div>
       <div className="relative mx-auto flex min-h-0 flex-1 items-stretch justify-center gap-4 lg:flex-none" aria-label="Reels. Use the arrow keys or the Previous and Next buttons to change reel." tabIndex={0}>
         <div className="relative h-full max-h-[900px] min-h-0 max-w-full">
           <ReelPlayer r={r} muted={muted}>
             <div className="absolute inset-x-0 bottom-0 grid gap-1.5 p-4 pr-16 lg:pr-4">
-              <h2 className="font-display text-3xl leading-none tracking-wide"><Link href={`/reels/${r.id}`} className="hover:text-amber">{r.titleName}</Link></h2>
+              <h2 className="font-display text-3xl leading-none tracking-wide"><Link href={`/reels/${r.id}`} className="hover:text-white">{r.titleName}</Link></h2>
               <p className="line-clamp-2 text-sm text-text/85">{r.caption}</p>
               <div className="mt-2 flex flex-wrap items-center gap-3">
                 <Link href={`/title/${r.titleId}`} className={`${goldBtn} h-10 px-4 text-sm`}><Play className="size-4 fill-current" aria-hidden />Watch Full Title</Link>
-                <Link href={`/reels/${r.id}`} className="text-sm font-medium text-text/85 underline-offset-4 hover:text-amber hover:underline">Details</Link>
+                <Link href={`/reels/${r.id}`} className="text-sm font-medium text-text/85 underline-offset-4 hover:text-white hover:underline">Details</Link>
               </div>
             </div>
           </ReelPlayer>
@@ -135,12 +135,12 @@ export function ReelDetail({ id }: { id: string }) {
   const related = [...(q.data?.items ?? []).filter((x) => x.id !== r.id)].sort((a, b) => Number(b.titleId === r.titleId) - Number(a.titleId === r.titleId)).slice(0, 4);
   return (
     <div className={`${WRAP} py-5 sm:py-8`}>
-      <Link href={`/reels?r=${r.id}`} className="mb-4 inline-flex items-center gap-1.5 text-sm text-text/85 transition hover:text-amber"><ArrowLeft className="size-4" aria-hidden />Back to Reels</Link>
+      <Link href={`/reels?r=${r.id}`} className="mb-4 inline-flex items-center gap-1.5 text-sm text-text/85 transition hover:text-white"><ArrowLeft className="size-4" aria-hidden />Back to Reels</Link>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-12">
         <div className="mx-auto aspect-[9/16] w-full max-w-[26rem] lg:max-h-[calc(100dvh-9rem)] lg:w-auto"><ReelPlayer r={r} muted={muted} /></div>
         <div className="min-w-0">
           <h1 className="font-display text-5xl leading-[0.95] tracking-wide sm:text-6xl">{r.caption}</h1>
-          <p className="mt-3 text-sm text-muted">From <Link href={`/title/${r.titleId}`} className="font-semibold text-amber hover:underline">{r.titleName}</Link></p>
+          <p className="mt-3 text-sm text-muted">From <Link href={`/title/${r.titleId}`} className="font-semibold text-text hover:underline">{r.titleName}</Link></p>
           <div className="mt-5 flex items-center gap-5"><LikeButton r={r} next={`/reels/${r.id}`} /><MuteButton muted={muted} onToggle={() => setMuted((m) => !m)} /></div>
           {t && (
             <section aria-label="Linked title" className="mt-7 grid gap-4 overflow-hidden rounded-xl border border-line bg-surface p-3 sm:grid-cols-[minmax(0,15rem)_1fr] sm:items-center sm:p-4">
@@ -156,7 +156,7 @@ export function ReelDetail({ id }: { id: string }) {
           {related.length > 0 && (
             <section aria-labelledby="rel-h" className="mt-8"><h2 id="rel-h" className="mb-3 text-xl font-semibold">Related Reels</h2>
               <ul className="grid gap-3 sm:grid-cols-2">{related.map((x) => (
-                <li key={x.id}><Link href={`/reels/${x.id}`} className="group relative flex aspect-video items-end overflow-hidden rounded-xl border border-line bg-surface-2 transition hover:border-amber/70"><SafeImg src={x.poster} className="absolute inset-0 size-full transition duration-500 group-hover:scale-105" /><span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 to-transparent" /><span className="relative p-3"><span className="block truncate font-semibold">{x.caption}</span><span className="block truncate text-[13px] text-text/70">From {x.titleName}</span></span></Link></li>))}</ul></section>
+                <li key={x.id}><Link href={`/reels/${x.id}`} className="group relative flex aspect-video items-end overflow-hidden rounded-xl border border-line bg-surface-2 transition hover:border-white/30"><SafeImg src={x.poster} className="absolute inset-0 size-full transition duration-500 group-hover:scale-105" /><span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 to-transparent" /><span className="relative p-3"><span className="block truncate font-semibold">{x.caption}</span><span className="block truncate text-[13px] text-text/70">From {x.titleName}</span></span></Link></li>))}</ul></section>
           )}
         </div>
       </div>

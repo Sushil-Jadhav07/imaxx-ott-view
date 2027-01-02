@@ -174,12 +174,12 @@ function TvDetail({ card, onClose, onPlay, busy, msg }: { card: TitleCard; onClo
           <p className="text-lg text-muted">{[card.year || "", card.ageRating === 0 ? "U" : `${card.ageRating}+`, card.genres.join(", ")].filter(Boolean).join(" · ")}</p><p className="max-w-prose text-xl">{d?.title.synopsis ?? card.tagline}</p>
           {q.isLoading ? <Skeleton className="h-14 w-64" /> : REAL_AUTH && d ? (
             <div className="flex flex-wrap items-center gap-3">
-              <p role="status" className="rounded-xl border border-amber/40 bg-amber/10 p-4 text-lg">Watching is coming soon.</p>
+              <p role="status" className="rounded-xl border border-white/15 bg-surface-2 p-4 text-lg">Watching is coming soon.</p>
               <button data-tv onClick={onClose} className="rounded-xl bg-white/15 px-6 py-3 text-2xl">Back</button></div>
           ) : a && (
             <div className="flex flex-wrap gap-3">
               {a.allowed ? <button data-tv disabled={busy} onClick={() => onPlay(d!.nextUp?.episodeId)} className="inline-flex items-center gap-2 rounded-xl bg-amber px-8 py-3 text-2xl font-semibold text-black"><Play className="size-6 fill-black" aria-hidden />{d!.progress && d!.progress.positionSec > 10 ? "Resume" : "Play"}{d!.nextUp?.label ? ` ${d!.nextUp.label}` : ""}</button>
-                : <p role="status" className="max-w-md rounded-xl border border-amber/40 bg-amber/10 p-4 text-lg"><strong>{a.reason}</strong><br />Finish this on your phone or computer: open <strong>/title/{card.id}</strong>.</p>}
+                : <p role="status" className="max-w-md rounded-xl border border-white/15 bg-surface-2 p-4 text-lg"><strong>{a.reason}</strong><br />Finish this on your phone or computer: open <strong>/title/{card.id}</strong>.</p>}
               <button data-tv onClick={() => save.mutate(!d!.inWatchlist)} className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-6 py-3 text-2xl">{d!.inWatchlist ? <Check className="size-6" aria-hidden /> : <Plus className="size-6" aria-hidden />}{d!.inWatchlist ? "In My List" : "My List"}</button>
               <button data-tv onClick={onClose} className="rounded-xl px-6 py-3 text-2xl text-muted">Back</button></div>)}
           {q.error && <p className="text-bad">{errMsg(q.error)}</p>}{msg && <p role="alert" className="text-bad">{msg}</p>}

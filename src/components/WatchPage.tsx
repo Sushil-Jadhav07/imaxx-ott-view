@@ -72,7 +72,7 @@ function Denied({ e, id, onRetry, pin, setPin }: { e: ApiClientError; id: string
   return (
     <div className="grid min-h-dvh place-items-center bg-bg px-4 py-10" data-testid="denied">
       <div className="grid max-w-lg justify-items-center gap-4 text-center">
-        <span className="text-amber">{icon}</span>
+        <span className="text-muted">{icon}</span>
         <h1 className="text-[32px] font-bold leading-tight tracking-[-1px]">{heading[e.code] ?? "Cannot play this right now"}</h1>
         <p className="text-muted" data-testid="denied-message">{e.message}</p>
         {e.code === "screen_limit" && devices.length > 0 && (

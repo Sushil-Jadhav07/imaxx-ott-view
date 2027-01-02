@@ -42,7 +42,7 @@ function HistoryList({ items }: { items: HistoryRow[] }) {
               <li key={h.id + (h.episodeId ?? "") + h.watchedAt} className="grid grid-cols-[120px_1fr] items-center gap-x-4 gap-y-3 overflow-hidden rounded-xl border border-line bg-surface p-2.5 sm:grid-cols-[200px_minmax(0,1fr)_minmax(0,1.1fr)_auto] sm:gap-x-6">
                 <Link href={`/title/${h.id}`} aria-hidden tabIndex={-1} className="block aspect-video overflow-hidden rounded-lg bg-surface-3"><SafeImg src={h.backdrop || h.poster} className="size-full" /></Link>
                 <div className="min-w-0">
-                  <Link href={`/title/${h.id}`} className="block truncate font-display text-2xl leading-tight tracking-wide hover:text-amber sm:text-[1.7rem]">{h.name}</Link>
+                  <Link href={`/title/${h.id}`} className="block truncate font-display text-2xl leading-tight tracking-wide hover:text-white sm:text-[1.7rem]">{h.name}</Link>
                   <p className="truncate text-[13px] text-dim">{[h.type === "movie" ? "Movie" : "Series", h.episodeLabel, String(h.year), h.type === "movie" ? mins(h.runtimeMin) : ""].filter(Boolean).join(" · ")}</p>
                 </div>
                 <div className="col-span-2 min-w-0 sm:col-span-1">
@@ -70,10 +70,9 @@ function MyListInner() {
   const wl = useQuery({ queryKey: ["watchlist", profile?.id], queryFn: api.getWatchlist });
   const hi = useQuery({ queryKey: ["history", profile?.id], queryFn: api.getHistory, enabled: tab === "history" });
   const q = tab === "list" ? wl : hi;
-  const band = (tab === "list" ? wl.data?.items : hi.data?.items)?.find((x) => x.backdrop)?.backdrop;
   return (
     <>
-      <PageBand title="My List" image={band} sub={<>Saved titles and history belong to the {profile?.name} profile only.</>}>
+      <PageBand title="My List" sub={<>Saved titles and history belong to the {profile?.name} profile only.</>}>
         <div className="mt-5"><PillTabs label="My List sections" value={tab} onChange={setTab} items={[{ key: "list", label: "Saved" }, { key: "history", label: "Watch History" }]} /></div>
       </PageBand>
       <div className={`${WRAP} py-6 sm:py-8`}>
@@ -92,16 +91,16 @@ export function ComingSoon() {
   const { me } = useMe();
   const q = useQuery({ queryKey: ["titles", me?.activeProfileId ?? "guest", "upcoming"], queryFn: () => api.getHome(), select: (h) => h.rows.find((r) => r.kind === "upcoming")?.items ?? [] });
   return (
-    <div className="mx-auto max-w-[1500px] px-4 pb-8 pt-20 sm:px-6 lg:px-10 lg:pt-16">
-      <h1 className="text-[32px] font-bold leading-tight tracking-[-1px] sm:text-[40px]">Coming soon</h1>
+    <div className="w-full px-4 pb-8 pt-8 sm:pt-12 sm:px-6 lg:pl-10 lg:pr-12 lg:pt-5">
+      <h1 className="text-[28px] font-bold leading-tight tracking-[-0.75px] sm:text-[32px]">Coming soon</h1>
       <p className="mt-1 text-sm text-muted">{REAL_AUTH ? "Upcoming titles on IMAXX TV. Reminders are coming soon." : "Tap Remind me and the reminder appears in your notifications. Demo: no push is sent."}</p>
       {q.isLoading ? <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48" />)}</div>
         : q.error ? <div className="mt-6"><ErrorState message={errMsg(q.error)} onRetry={() => q.refetch()} /></div>
         : !q.data?.length ? <div className="mt-6"><EmptyState icon={<Bell className="size-8" />} title="No upcoming releases">Check back soon.</EmptyState></div>
-        : <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{q.data.map((c) => (
-          <li key={c.id} className="flex gap-4 rounded-xl border border-line bg-surface p-3">
+        : <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{q.data.map((c) => (
+          <li key={c.id} className="flex gap-4 rounded-xl border border-white/[0.08] bg-surface p-3">
             <Link href={`/title/${c.id}`}><SafeImg src={c.poster} className="aspect-[2/3] w-28 rounded-lg" /></Link>
-            <div className="grid min-w-0 flex-1 content-between gap-3"><div><Link href={`/title/${c.id}`} className="font-semibold hover:text-amber">{c.name}</Link><p className="text-sm text-muted">{c.genres.join(" · ")}</p>{c.releaseDate && <p className="mt-1 text-sm text-amber">Releases {fmtDate(c.releaseDate)}</p>}<p className="mt-1 line-clamp-2 text-xs text-dim">{c.tagline}</p></div><div><RemindButton card={c} /></div></div>
+            <div className="grid min-w-0 flex-1 content-between gap-3"><div><Link href={`/title/${c.id}`} className="font-semibold hover:text-white">{c.name}</Link><p className="text-sm text-muted">{c.genres.join(" · ")}</p>{c.releaseDate && <p className="mt-1 text-sm text-text">Releases {fmtDate(c.releaseDate)}</p>}<p className="mt-1 line-clamp-2 text-xs text-dim">{c.tagline}</p></div><div><RemindButton card={c} /></div></div>
           </li>))}</ul>}
     </div>
   );

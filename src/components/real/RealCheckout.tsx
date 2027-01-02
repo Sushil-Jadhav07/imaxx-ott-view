@@ -194,7 +194,7 @@ function Inner() {
         <div className="mt-8 grid gap-6">
           <section aria-labelledby="sum" className="rounded-xl border border-line bg-surface p-5">
             <h2 id="sum" className="font-semibold">Order summary</h2>
-            {unavailable ? <p className="mt-3 text-sm text-muted">{kind === "rent" ? "This title cannot be rented." : "This title cannot be bought."} <Link href={back} className="text-amber underline">Back</Link></p> : (
+            {unavailable ? <p className="mt-3 text-sm text-muted">{kind === "rent" ? "This title cannot be rented." : "This title cannot be bought."} <Link href={back} className="text-text underline">Back</Link></p> : (
               <dl className="mt-3 grid gap-2 text-sm">
                 <div className="flex justify-between gap-4"><dt className="text-muted">{name}{plan ? ` · ${plan.per === "month" ? "monthly" : plan.per === "year" ? "yearly" : "quarterly"}` : kind === "rent" ? ` · ${t?.rentHours}-hour rental` : " · yours to keep"}</dt><dd>{rupees(price!)}</dd></div>
                 {kind === "change" && change.data && <>
@@ -242,7 +242,7 @@ function Inner() {
             </label>
           )}
 
-          {err && <Notice tone="bad" title="Could not start the payment">{err}{/ACTIVE/.test(err) || /already/i.test(err) ? <> <Link href="/account/billing" className="text-amber underline">Billing</Link></> : null}</Notice>}
+          {err && <Notice tone="bad" title="Could not start the payment">{err}{/ACTIVE/.test(err) || /already/i.test(err) ? <> <Link href="/account/billing" className="text-text underline">Billing</Link></> : null}</Notice>}
           <Button size="lg" loading={create.isPending} disabled={unavailable || (kind === "change" && !change.data)} onClick={() => create.mutate()} data-testid="pay">
             <ShieldCheck className="size-5" />{kind === "change" ? (change.data && change.data.chargeNow > 0 ? `Confirm change and pay ${rupees(change.data.chargeNow)}` : "Confirm plan change") : kind === "plan" && quote ? `Continue to payment · ${rupees(quote.finalPrice)}` : "Continue to payment"}
           </Button>
@@ -254,7 +254,7 @@ function Inner() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto max-w-2xl px-4 pb-10 pt-20 lg:pt-16"><h1 className="text-[32px] font-bold leading-tight tracking-[-1px]">Checkout</h1>{children}</div>;
+  return <div className="max-w-2xl px-4 pb-10 pt-8 sm:pt-12 sm:px-6 lg:pl-10 lg:pr-12 lg:pt-5"><h1 className="text-[28px] font-bold leading-tight tracking-[-0.75px] sm:text-[32px]">Checkout</h1>{children}</div>;
 }
 function Status({ icon, title, children, testid }: { icon: React.ReactNode; title: string; children?: React.ReactNode; testid: string }) {
   return <div className="mt-8 grid place-items-center gap-3 rounded-xl border border-line bg-surface p-12 text-center" role="status" aria-live="polite" data-testid={testid}>{icon}<p className="text-lg font-semibold">{title}</p><p className="text-sm text-muted">{children}</p></div>;
@@ -282,8 +282,8 @@ function Breakdown({ o, name, coinsAsked }: { o: ApiCheckout; name: string; coin
 
 function ChangePreview({ c }: { c: ApiPlanChange }) {
   return (
-    <section aria-label="What changes" className="rounded-xl border border-amber/40 bg-amber/8 p-5" data-testid="change-preview">
-      <p className="text-sm font-semibold text-amber">{c.currentPlan.name} → {c.newPlan.name}</p>
+    <section aria-label="What changes" className="rounded-xl border border-white/15 bg-surface-2 p-5" data-testid="change-preview">
+      <p className="text-sm font-semibold text-text">{c.currentPlan.name} → {c.newPlan.name}</p>
       <p className="mt-1" data-testid="change-message">{c.message}</p>
       <dl className="mt-3 grid gap-1 text-sm text-muted">
         <div className="flex justify-between"><dt>New plan starts</dt><dd>{fmtDate(c.effectiveAt)}</dd></div>

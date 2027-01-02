@@ -45,8 +45,8 @@ export function Switch({ checked, onChange, label, disabled, description }: { ch
         {description && <p className="text-xs text-muted">{description}</p>}
       </div>
       <button id={id} role="switch" type="button" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}
-        className={cn("relative mt-0.5 h-6 w-11 shrink-0 rounded-full border border-line transition-colors disabled:opacity-50", checked ? "bg-amber" : "bg-surface-3")}>
-        <span className={cn("absolute top-0.5 size-5 rounded-full bg-white transition-all", checked ? "left-[22px]" : "left-0.5")} />
+        className={cn("relative mt-0.5 h-6 w-11 shrink-0 rounded-full border border-line transition-colors disabled:opacity-50", checked ? "border-white bg-white" : "bg-surface-3")}>
+        <span className={cn("absolute top-0.5 size-5 rounded-full transition-all", checked ? "left-[22px] bg-black" : "left-0.5 bg-white")} />
       </button>
     </div>
   );

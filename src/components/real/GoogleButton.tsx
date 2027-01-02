@@ -64,7 +64,7 @@ export function GoogleButton({ onToken }: { onToken: (idToken: string) => void |
         <p role="status" className="text-center text-sm text-muted">Google sign-in could not load. Use an email code or your password.</p>
       ) : (
         <div className="group relative h-12 w-full">
-          <span aria-hidden={state === "ready"} className={`pointer-events-none flex size-full items-center justify-center gap-3 rounded-md border border-line bg-surface-3 text-base font-semibold text-text transition-colors ${state === "ready" && !busy ? "group-hover:bg-[#33291f]" : ""} ${state === "loading" ? "opacity-60" : ""}`}>
+          <span aria-hidden={state === "ready"} className={`pointer-events-none flex size-full items-center justify-center gap-3 rounded-md border border-line bg-surface-3 text-base font-semibold text-text transition-colors ${state === "ready" && !busy ? "group-hover:bg-white/15" : ""} ${state === "loading" ? "opacity-60" : ""}`}>
             {state === "loading" || busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <GoogleG />}
             {busy ? "Signing you in…" : "Continue with Google"}
           </span>

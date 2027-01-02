@@ -49,7 +49,7 @@ function CodeForm({ initial = "", error = "" }: { initial?: string; error?: stri
   };
   return (
     <form onSubmit={go} className="grid gap-4" data-testid="pay-code-form">
-      <div className="grid justify-items-start gap-2"><Tv className="size-8 text-amber" aria-hidden /><h1 className="text-[32px] font-bold leading-tight tracking-[-1px]">Pay for your TV</h1>
+      <div className="grid justify-items-start gap-2"><Tv className="size-8 text-muted" aria-hidden /><h1 className="text-[32px] font-bold leading-tight tracking-[-1px]">Pay for your TV</h1>
         <p className="text-muted">Enter the code shown on your TV.</p></div>
       <Field label="Code from your TV" error={err}>
         {(f) => <Input {...f} value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} placeholder="K7QM-3XPA" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
@@ -218,7 +218,7 @@ function Item({ d, chosen }: { d: ApiPayInfo; chosen?: PlanView }) {
 
 function PlanOption({ p, on, pick }: { p: PlanView; on: boolean; pick: () => void }) {
   return (
-    <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${on ? "border-amber bg-amber/8" : "border-line bg-surface"}`}>
+    <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${on ? "border-white/60 bg-surface-2" : "border-line bg-surface"}`}>
       <input type="radio" name="plan" checked={on} onChange={pick} className="mt-1 size-4 accent-amber" data-testid="pay-plan" />
       <span className="min-w-0 flex-1"><span className="flex items-baseline justify-between gap-2"><span className="font-semibold">{p.name}</span><span className="font-semibold">{rupees(p.price)}<span className="text-sm font-normal text-muted"> / {p.per}</span></span></span>
         <span className="block text-sm text-muted">Up to {p.quality} · {p.screens} {p.screens === 1 ? "screen" : "screens"}{p.ads ? " · with ads" : ""}</span></span>

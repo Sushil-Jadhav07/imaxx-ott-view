@@ -32,7 +32,7 @@ export function SiteFooter() {
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 md:gap-x-20">
           {groups.map((g) => (
             <div key={g.title} className={g.title === "Legal" ? "max-sm:col-span-2" : ""}>
-              <h2 className="text-sm font-semibold text-amber">{g.title}</h2>
+              <h2 className="text-sm font-semibold text-white">{g.title}</h2>
               <ul className="mt-3 grid gap-2 text-sm text-muted">{g.links.map(([l, h]) => <li key={h}><Link href={h} className="transition hover:text-text">{l}</Link></li>)}</ul>
             </div>
           ))}

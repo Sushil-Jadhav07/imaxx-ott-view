@@ -24,7 +24,7 @@ export interface ApiProfile {
 export interface ProfileList { accountHasPin: boolean; maxProfiles: number; profiles: ApiProfile[] }
 export interface ProfileBody { name?: string; avatar?: string; isKids?: boolean; maxAgeRating?: AgeRating; language?: string; isLocked?: boolean; pin?: string }
 export interface ApiDevice { id: string; deviceId: string; platform: string; deviceName: string | null; appVersion: string | null; lastSeenAt: string; loggedInAt: string; isCurrent: boolean }
-export interface ApiLanguage { code: string; name: string; nativeName?: string }
+export interface ApiLanguage { code: string; name: string; nativeName?: string; thumbnailUrl?: string | null }
 
 // ── catalogue (public: a Bearer token is sent when there is one, never required) ──
 export type HomePageName = "home" | "movies" | "series" | "kids";

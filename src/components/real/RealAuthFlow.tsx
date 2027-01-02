@@ -36,7 +36,7 @@ const Tabs = <T extends string>({ label, value, onChange, items }: { label: stri
     {items.map(([k, text]) => <button key={k} type="button" role="tab" aria-selected={value === k} onClick={() => onChange(k)} className={`h-10 rounded-lg text-sm font-semibold transition-colors duration-150 ${value === k ? "bg-white/14 text-white" : "text-muted hover:text-text"}`}>{text}</button>)}
   </div>
 );
-const Linkish = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => <button type="button" onClick={onClick} className="text-amber underline">{children}</button>;
+const Linkish = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => <button type="button" onClick={onClick} className="text-text underline">{children}</button>;
 
 export function RealAuthFlow({ mode }: { mode: Mode }) {
   const router = useRouter();
@@ -58,7 +58,7 @@ export function RealAuthFlow({ mode }: { mode: Mode }) {
     <Shell title={recoverTab === "forgot" ? "Forgot password" : "Restore account"} sub={recoverTab === "forgot" ? "We email a code, then you choose a new password." : "For an account waiting to be deleted, or if someone else may have access. Every other device is signed out."}>
       <Tabs label="Recovery type" value={recoverTab} onChange={setRecoverTab} items={[["forgot", "Forgot password"], ["restore", "Restore account"]]} />
       {recoverTab === "forgot" ? <ForgotPassword /> : <RestoreAccount finish={finish} />}
-      <p className="text-center text-sm text-muted"><Link href="/login" className="text-amber hover:underline">Back to log in</Link></p>
+      <p className="text-center text-sm text-muted"><Link href="/login" className="text-text hover:underline">Back to log in</Link></p>
     </Shell>
   );
   return <LogIn next={next} finish={finish} reason={sp.get("reason")} deleted={sp.get("deleted")} />;
@@ -104,7 +104,7 @@ function LogIn({ next, finish, reason, deleted }: { next: string; finish: Finish
 
   return (
     <Shell title="Welcome back to IMAXX TV" sub="Log in to keep watching">
-      {deleted && <Notice tone="info" title="Account scheduled for deletion">You are signed out everywhere. To keep the account, restore it before {fmtDate(deleted)} from <Link href="/recover?restore=1" className="text-amber underline">Restore account</Link>.</Notice>}
+      {deleted && <Notice tone="info" title="Account scheduled for deletion">You are signed out everywhere. To keep the account, restore it before {fmtDate(deleted)} from <Link href="/recover?restore=1" className="text-text underline">Restore account</Link>.</Notice>}
       {reason && <Notice tone="warn">{reason === "ACCOUNT_BLOCKED" ? "This account has been blocked by IMAXX TV." : "You were signed out. Log in again."}</Notice>}
       <Tabs label="How to log in" value={tab} onChange={(t) => { setTab(t); setError(""); }} items={[["code", "Email code"], ["password", "Password"]]} />
       {tab === "code"
@@ -112,7 +112,7 @@ function LogIn({ next, finish, reason, deleted }: { next: string; finish: Finish
         : <PasswordForm finish={finish} onError={failed} clear={() => setError("")} />}
       {error && <Notice tone="bad">{error}</Notice>}
       <GoogleButton onToken={google} />
-      <p className="text-center text-sm text-muted">New here? <Link href={`/signup?next=${encodeURIComponent(next)}`} className="text-amber hover:underline">Create an account</Link> · <Link href="/recover" className="text-amber hover:underline">Forgot password?</Link></p>
+      <p className="text-center text-sm text-muted">New here? <Link href={`/signup?next=${encodeURIComponent(next)}`} className="text-text hover:underline">Create an account</Link> · <Link href="/recover" className="text-text hover:underline">Forgot password?</Link></p>
     </Shell>
   );
 }
@@ -207,9 +207,9 @@ function SignUp({ next, finish }: { next: string; finish: Finish }) {
         <Field label="Password" hint="At least 8 characters, with a letter and a number" error={errors.password?.message}>{(p) => <PasswordInput {...p} autoComplete="new-password" {...register("password")} />}</Field>
         <Button type="submit" size="lg" loading={isSubmitting}>Create account</Button>
       </form>
-      {error && <Notice tone="bad">{error}{taken && <> <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-amber underline">Log in with email code</Link> instead.</>}</Notice>}
+      {error && <Notice tone="bad">{error}{taken && <> <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-text underline">Log in with email code</Link> instead.</>}</Notice>}
       <GoogleButton onToken={google} />
-      <p className="text-center text-sm text-muted">Already a member? <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-amber hover:underline">Log in</Link>. No password needed: an email code signs you up too.</p>
+      <p className="text-center text-sm text-muted">Already a member? <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-text hover:underline">Log in</Link>. No password needed: an email code signs you up too.</p>
     </Shell>
   );
 }
@@ -264,7 +264,7 @@ function ForgotPassword() {
     <div className="grid gap-4">
       {restart && <Notice tone="warn">{restart}</Notice>}
       <EmailStep label="Send code" onSubmit={async (e) => { await realApi.forgotPassword(e); setRestart(""); setStep({ at: "code", email: e }); }} />
-      <p className="text-xs text-muted">Password reset works by email only (there is no SMS yet). If your account has an email, you can also <Link href="/login" className="text-amber underline">use an email code</Link> to log in.</p>
+      <p className="text-xs text-muted">Password reset works by email only (there is no SMS yet). If your account has an email, you can also <Link href="/login" className="text-text underline">use an email code</Link> to log in.</p>
     </div>
   );
 }

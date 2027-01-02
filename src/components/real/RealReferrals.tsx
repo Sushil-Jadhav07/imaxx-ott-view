@@ -40,7 +40,7 @@ export function RealReferrals() {
     <>
       <PageHead title="Refer a friend" sub={r.enabled ? `You get ${r.rules.referrerCoins} coins and your friend gets ${r.rules.refereeCoins} when they ${when(r.rules.qualifyOn)}.` : undefined} />
       {!r.enabled && <Notice tone="warn" className="mb-4" title="Referrals are switched off right now">Your code is below, but no coins are given until referrals are back on.</Notice>}
-      <Card><p className="text-xs text-muted">Your referral code</p><p className="font-display text-6xl tracking-wider text-amber" data-testid="ref-code">{r.code}</p>
+      <Card><p className="text-xs text-muted">Your referral code</p><p className="font-display text-6xl tracking-wider text-text" data-testid="ref-code">{r.code}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {link && <input readOnly value={link} aria-label="Referral link" className="h-10 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-3 text-sm" onFocus={(e) => e.currentTarget.select()} />}
           {link && <Button variant="secondary" onClick={() => copy("Link", link)}>{copied === "Link" ? <Check className="size-4" /> : <Copy className="size-4" />}Copy link</Button>}
@@ -51,7 +51,7 @@ export function RealReferrals() {
         <Card title="Invited"><p className="font-display text-5xl">{r.stats.invited}</p></Card>
         <Card title="Verified"><p className="font-display text-5xl">{r.stats.verified}</p></Card>
         <Card title="Rewarded"><p className="font-display text-5xl">{r.stats.rewarded}</p></Card>
-        <Card title="Coins earned"><p className="font-display text-5xl text-amber">{r.stats.coinsEarned}</p></Card>
+        <Card title="Coins earned"><p className="font-display text-5xl text-text">{r.stats.coinsEarned}</p></Card>
       </div>
       <Card title="Have a friend’s code?" className="mt-4">
         {r.referredBy ? (

@@ -2,7 +2,8 @@
 import { Bell, Coins, CreditCard, Crown, Download, Film, HelpCircle, Laptop, LayoutDashboard, Settings, ShieldCheck, Users, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { RequireAuth } from "../Guard";
 
 const LINKS = [
@@ -11,13 +12,19 @@ const LINKS = [
   ["/account/notifications", Bell, "Notifications"], ["/help", HelpCircle, "Help centre"],
 ] as const;
 
+/** The row across the top of every account page where its heading goes, so the heading starts at the same left edge as the rest of the site. */
+const HeadSlot = createContext<HTMLElement | null>(null);
+
 /** My Space (/account) is its own full-width page; every other account page sits beside the list of account pages (on top on phones). */
 export function AccountShell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   if (path === "/account") return <RequireAuth>{children}</RequireAuth>;
   return (
     <RequireAuth>
-      <div className="grid w-full gap-8 px-4 pb-12 pt-20 sm:px-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:pl-10 lg:pr-12 lg:pt-16">
+      <div className="w-full px-4 pb-12 pt-8 sm:pt-12 sm:px-6 lg:pl-10 lg:pr-12 lg:pt-5">
+       <div ref={setSlot} className="mb-6 min-h-[1px]" />
+       <div className="grid gap-8 lg:grid-cols-[250px_minmax(0,1fr)]">
         <nav aria-label="Account" className="min-w-0 lg:sticky lg:top-8 lg:self-start">
           <ul className="scrollbar-none -mx-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:grid lg:overflow-visible lg:px-0">
             {LINKS.map(([href, Icon, label]) => (
@@ -25,10 +32,15 @@ export function AccountShell({ children }: { children: ReactNode }) {
             ))}
           </ul>
         </nav>
-        <div className="min-w-0">{children}</div>
+        <div className="min-w-0"><HeadSlot.Provider value={slot}>{children}</HeadSlot.Provider></div>
+       </div>
       </div>
     </RequireAuth>
   );
 }
-export const PageHead = ({ title, sub }: { title: string; sub?: string }) => (<div className="mb-6"><h1 className="text-[32px] font-bold leading-tight tracking-[-1px] sm:text-[40px]">{title}</h1>{sub && <p className="mt-1 max-w-2xl text-[15px] text-muted">{sub}</p>}</div>);
-export const Card = ({ title, children, className = "" }: { title?: string; children: ReactNode; className?: string }) => (<section className={`rounded-2xl border border-white/10 bg-white/[0.03] p-5 ${className}`}>{title && <h2 className="mb-3 text-[17px] font-semibold tracking-[-0.3px]">{title}</h2>}{children}</section>);
+export function PageHead({ title, sub }: { title: string; sub?: string }) {
+  const slot = useContext(HeadSlot);
+  const head = (<><h1 className="text-[28px] font-bold leading-tight tracking-[-0.75px] sm:text-[32px]">{title}</h1>{sub && <p className="mt-1 max-w-2xl text-[15px] text-muted">{sub}</p>}</>);
+  return slot ? createPortal(head, slot) : <div className="mb-6">{head}</div>;
+}
+export const Card = ({ title, children, className = "" }: { title?: string; children: ReactNode; className?: string }) => (<section className={`rounded-xl border border-white/[0.08] bg-surface p-5 ${className}`}>{title && <h2 className="mb-3 text-[17px] font-semibold tracking-[-0.3px]">{title}</h2>}{children}</section>);

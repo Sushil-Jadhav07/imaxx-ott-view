@@ -21,7 +21,7 @@ export function RealRewards() {
       <PageHead title="Rewards" sub="Your coins balance and every coin you have earned or used." />
       {q.isLoading ? <Skeleton className="h-64" /> : q.error || !d ? <ErrorState title="Your coins could not load" message={errMsg(accountError(q.error))} onRetry={() => q.refetch()} /> : <>
         <div className="grid gap-4 md:grid-cols-2">
-          <Card title="Wallet"><p className="font-display text-6xl text-amber" data-testid="balance">{d.balance}</p>
+          <Card title="Wallet"><p className="font-display text-6xl text-text" data-testid="balance">{d.balance}</p>
             <p className="text-xs text-muted" data-testid="coin-value">coins · worth {money(d.rupeeValue)}</p>
             {d.expiringIn30Days > 0 && <p className="mt-2 text-xs text-warn" data-testid="expiring">{d.expiringIn30Days} coins expire in the next 30 days</p>}</Card>
           <Card title="Check-in and redeeming"><p className="flex items-center gap-2 text-sm text-muted"><Clock className="size-4 shrink-0" aria-hidden />Daily check-in and redeeming coins are coming soon. They are not available yet.</p></Card>

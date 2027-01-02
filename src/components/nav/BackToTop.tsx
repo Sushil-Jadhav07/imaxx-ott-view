@@ -13,7 +13,7 @@ export function BackToTop() {
   }, []);
   return (
     <button type="button" aria-label="Back to top" tabIndex={show ? 0 : -1} onClick={scrollTop} data-testid="back-to-top"
-      className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 grid size-12 place-items-center rounded-full border border-white/20 bg-black/70 text-white backdrop-blur-md transition duration-200 ease-main hover:border-amber hover:text-amber lg:bottom-8 lg:right-8 ${show ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}>
+      className={`fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-40 grid size-12 place-items-center rounded-full border border-white/20 bg-black/70 text-white backdrop-blur-md transition duration-200 ease-main hover:border-white/60 hover:text-white lg:bottom-8 lg:right-8 ${show ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}>
       <ArrowUp className="size-5" aria-hidden />
     </button>
   );

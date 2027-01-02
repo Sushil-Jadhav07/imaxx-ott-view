@@ -49,8 +49,8 @@ function CheckoutInner() {
   if (preview.error && !applied) return <div className="mx-auto max-w-xl p-6"><ErrorState title="Cannot start checkout" message={errMsg(preview.error)} /><Link href={next} className={buttonClass("secondary", "md", "mt-4")}>Go back</Link></div>;
   const needsConsent = kind === "plan";
   return (
-    <div className="mx-auto max-w-2xl px-4 pb-10 pt-20 lg:pt-16">
-      <h1 className="text-[32px] font-bold leading-tight tracking-[-1px]">Checkout</h1>
+    <div className="max-w-2xl px-4 pb-10 pt-8 sm:pt-12 sm:px-6 lg:pl-10 lg:pr-12 lg:pt-5">
+      <h1 className="text-[28px] font-bold leading-tight tracking-[-0.75px] sm:text-[32px]">Checkout</h1>
       <Notice tone="warn" className="mt-3" title="Demo payment">No card, UPI or bank details are collected and no money moves. Pick the outcome you want to test below.</Notice>
 
       {phase === "processing" && <div className="mt-8 grid place-items-center gap-3 rounded-xl border border-line bg-surface p-12 text-center" role="status" aria-live="polite" data-testid="processing"><Loader2 className="size-10 animate-spin text-amber" /><p className="text-lg font-semibold">Processing payment…</p><p className="text-sm text-muted">Do not close this page.</p></div>}
@@ -91,7 +91,7 @@ function CheckoutInner() {
             <label className="flex items-start gap-3 rounded-xl border border-line bg-surface p-4 text-sm"><input type="checkbox" checked={autopay} onChange={(e) => setAutopay(e.target.checked)} className="mt-1 size-4 accent-amber" />
               <span><span className="font-medium">Approve AutoPay (UPI AutoPay, demo)</span><span className="block text-muted">Renews automatically on {fmtDate(new Date(Date.now() + 30 * 864e5).toISOString())} and each period after. Pause or cancel in Billing. <strong>No real mandate is created.</strong></span></span></label>
           )}
-          <fieldset className="rounded-xl border border-dashed border-amber/40 p-4"><legend className="px-2 text-sm font-semibold text-amber">Demo: simulate the gateway result</legend><OutcomeToggle value={outcome} onChange={setOutcome} /></fieldset>
+          <fieldset className="rounded-xl border border-dashed border-white/20 p-4"><legend className="px-2 text-sm font-semibold text-muted">Demo: simulate the gateway result</legend><OutcomeToggle value={outcome} onChange={setOutcome} /></fieldset>
           {err && <Notice tone="bad">{err}</Notice>}
           <Button size="lg" loading={pay.isPending} onClick={() => pay.mutate()} data-testid="pay"><ShieldCheck className="size-5" />Pay {money(p.amount)}</Button>
           <Link href={next} className="text-center text-sm text-muted hover:text-white">Cancel and go back</Link>
